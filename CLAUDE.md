@@ -123,6 +123,9 @@ Ocultar un ítem es comodidad: la autorización la hace el servidor.
 
 ## Cliente
 
+- En desarrollo no hay proxy de Vite: el cliente (5173) le pega a `VITE_API_URL`
+  (`http://localhost:8000`) con cookies cross-origin, por eso depende de la lista de CORS. En
+  producción `VITE_API_URL` va vacío (mismo origen detrás de Nginx).
 - `src/config/api.config.js` centraliza las rutas y `src/hooks/useApi.js` es el único patrón
   de fetch (axios con `withCredentials`). Algunos flujos viejos del admin todavía llaman a
   `axios` directo; lo nuevo va por `useApi`.
@@ -182,8 +185,16 @@ porque Vite se queda sin memoria en la VPS. En el server se instala con
   dotenv no pisa variables ya definidas. Cada test vacía las colecciones. La primera corrida
   descarga el binario de mongod; sin internet, `MONGOMS_SYSTEM_BINARY` apunta al instalado.
   **Un test nunca importa `server.js`**: conecta a la base real y levanta el cron.
+  Un archivo suelto: `npx jest tests/precios.test.js` (o `-t "<nombre del test>"`).
 - **Cliente:** `npm test` (Vitest + jsdom + Testing Library). Los de la landing mockean
   `datos/clienteLanding`, `poste3d` y `MapaOscuro`; jsdom no tiene `scrollIntoView` ni canvas.
+  Un archivo suelto: `npx vitest run src/landing/dominio/reserva.test.js`. `src/test/setup.js`
+  fija `VITE_API_URL=http://test.local` para las aserciones de URLs.
+- **Lint (solo cliente):** `npm run lint` no está en cero y no es por tu cambio: el
+  `ignores: ['dist']` de `eslint.config.js` está dentro del bloque con `files`, así que no
+  es global y `dist/` suma ~365 errores; otros ~60 son de `components/` (sobre todo
+  `react/prop-types`). `src/landing/` está limpia: lintear lo tocado (`npx eslint src/landing`).
+  El server no tiene linter.
 - Casos de uso con flujo normal, errores e integridad: `docs/casos-de-uso/`.
 - `/preparar-pruebas` es para Laravel/MySQL y no aplica.
 
