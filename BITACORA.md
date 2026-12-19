@@ -4,6 +4,36 @@ Registro histórico de auditorías, decisiones técnicas e incidentes del proyec
 
 ---
 
+## 2026-12-19 — Revisión de accesos SSH y firewall reactivado
+
+**Producción al día:** `/opt/dononofre` en `f1441aa`, igual que `origin/main`.
+
+**Accesos SSH** (`auth.log` desde el 2026-11-17): solo dos IP. `181.94.232.214` (la
+nuestra, con la clave `donOnofreBarber-server`) y `200.58.112.191` (DonWeb: entra con
+certificados de su CA, `/etc/ssh/ssh-ca.pub`, principals `ssh.iti.*` / `ssh.soporte.*`,
+el 22 y 23/11 alrededor del reinicio y el 17/12). Un solo intento fallido. Root es el
+único usuario con shell; sin crontabs, `ld.so.preload` ni archivos raros en `/tmp` o
+`/dev/shm`. `authorized_keys` de root trae ~40 claves `@donweb.com` del proveedor.
+
+**Firewall:** UFW estaba **apagado** (servicio `disabled`, sin reglas cargadas), aunque
+`ufw.conf` decía `ENABLED=yes`; probablemente desde el mantenimiento de DonWeb del
+22–23/11 (la CA se modificó el 23/11 06:03). DonWeb filtraba desde afuera (8000, 22 y 25
+cerrados desde internet), así que no quedó nada expuesto. Se reactivó con
+`systemctl enable --now ufw` (con un `ufw disable` programado a 3 min como red, cancelado
+después de probar una conexión SSH nueva). Reglas: 5749, 80, 443 y `200.58.112.191`.
+Verificado desde afuera: landing, `/admin`, `sw.js` y los `GET` públicos de la API → 200;
+5749 abierto, y 22, 25, 8000 y 27017 cerrados. En el servidor: reglas cargadas en el
+kernel (`INPUT DROP` + `ufw-user-input`), arranque con el sistema, salida a internet
+(GitHub, FCM, Elfsight), logs de la app sin errores, `certbot renew --dry-run` OK y un
+ban/unban de prueba de fail2ban (198.51.100.77) aplicado y retirado en iptables.
+
+**Pendiente:**
+- Confirmar con DonWeb los accesos del 23/11 y del 17/12, y por qué quedó apagado UFW.
+- Apagar `PasswordAuthentication` y `PermitRootLogin yes` (ya se entra con clave) y
+  rotar la contraseña de root, que sigue pendiente desde agosto.
+
+---
+
 ## 2026-11-17 (noche) — Panel: notificaciones para los barberos
 
 **Commit desplegado:** `fe3ea45` (cliente y server, con restart; `dist` anterior en
