@@ -4,6 +4,35 @@ Registro histórico de auditorías, decisiones técnicas e incidentes del proyec
 
 ---
 
+## 2026-12-23 — S-09 de `GET /api/agenda/:id` cerrado y política de privacidad
+
+**Commits desplegados:** `7756ffa` (fix) y `2106acf` (página), HEAD en `214c69d`. Cliente y
+server, con restart; `dist` anterior en `client/dist.viejo12`. Server 280 tests y client
+227 en verde.
+
+**Antes:** reproducido contra el dominio desde un navegador sin sesión: el `_id` de un turno
+ocupado de `/api/agenda/landing` devolvía en `GET /api/agenda/:id` nombre, celular y
+`editToken` (200). Se miraron solo los nombres de los campos, no los valores.
+
+**Despliegue:** `mongodump` → `/root/predeploy-2026-12-23T04-28-57.archive.gz` y copia del
+`dist` → `/root/dist-predeploy-2026-12-23T04-28-57`; `dist` compilado en local (0
+`localhost`), `git pull --ff-only` como root, swap del `dist` y
+`systemctl restart dononofre.service`. Sin cambios de dependencias ni de índices.
+
+**Verificado contra el dominio:** el mismo turno sin token → 401 y con un token falso → 404,
+sin datos; `/`, `/privacidad`, `/api/barberos/activos`, `/api/servicios` e `/api/instagram`
+→ 200; el pie enlaza `/privacidad`.
+
+**Ojo con la caché:** Nginx no manda `Cache-Control` para `index.html`, así que el navegador lo
+cachea por heurística (días, contando desde el despliegue anterior). La primera carga después
+de desplegar trajo el JS viejo hasta recargar. Con el JS viejo, "Modificar o cancelar" pide el
+turno sin token y muestra "Error al cargar". Falta `Cache-Control: no-cache` para el HTML.
+
+**Rollback:** `git reset --hard aeabd7e` en `/opt/dononofre`, restaurar
+`client/dist.viejo12` sobre `client/dist` y reiniciar.
+
+---
+
 ## 2026-12-19 — Revisión de accesos SSH y firewall reactivado
 
 **Producción al día:** `/opt/dononofre` en `f1441aa`, igual que `origin/main`.
