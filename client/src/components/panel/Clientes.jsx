@@ -3,6 +3,7 @@ import PropTypes from "prop-types";
 import { Alert, Badge, Button, Card, Label, TextInput } from "flowbite-react";
 import axios from "axios";
 import config from "../../config/api.config";
+import DetalleCliente from "./DetalleCliente";
 
 /**
  * Cuentas de cliente de la tarjeta de sellos. Admin y barberos buscan y ven la
@@ -11,13 +12,14 @@ import config from "../../config/api.config";
  */
 const estadoTarjeta = (tarjeta) => {
   if (!tarjeta) return "—";
+  if (tarjeta.suspendida) return "Tarjeta suspendida";
   if (tarjeta.estado === "completa") {
     return tarjeta.premio?.reservado ? "Corte gratis reservado" : "Corte gratis disponible";
   }
   return `${tarjeta.sellos.length} de ${tarjeta.sellosParaPremio || 5} sellos`;
 };
 
-const FilaCliente = ({ cliente, esAdmin }) => {
+const FilaCliente = ({ cliente, esAdmin, onVerDetalle }) => {
   const [confirmando, setConfirmando] = useState(false);
   const [reseteando, setReseteando] = useState(false);
   const [nueva, setNueva] = useState(null);
@@ -60,11 +62,21 @@ const FilaCliente = ({ cliente, esAdmin }) => {
           {cliente.celular && <p className="text-sm text-gray-600">{cliente.celular}</p>}
         </div>
         <div className="flex flex-col items-end gap-1">
-          <Badge color={cliente.tarjeta?.estado === "completa" ? "purple" : "gray"}>
+          <Badge
+            color={
+              cliente.tarjeta?.suspendida ? "failure" : cliente.tarjeta?.estado === "completa" ? "purple" : "gray"
+            }
+          >
             {estadoTarjeta(cliente.tarjeta)}
           </Badge>
           <span className="text-xs text-gray-500">{cliente.conGoogle ? "Entra con Google" : "Entra con email"}</span>
         </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Button size="xs" color="purple" onClick={() => onVerDetalle(cliente._id)}>
+          Ver detalle
+        </Button>
       </div>
 
       {esAdmin && !nueva && (
@@ -113,11 +125,14 @@ FilaCliente.propTypes = {
     tarjeta: PropTypes.object,
   }).isRequired,
   esAdmin: PropTypes.bool,
+  onVerDetalle: PropTypes.func.isRequired,
 };
 
 const Clientes = ({ esAdmin }) => {
   const [busqueda, setBusqueda] = useState("");
   const [estado, setEstado] = useState({ cargando: true, clientes: [], error: "" });
+  const [detalle, setDetalle] = useState(null);
+  const [version, setVersion] = useState(0);
 
   useEffect(() => {
     let vigente = true;
@@ -137,13 +152,14 @@ const Clientes = ({ esAdmin }) => {
       vigente = false;
       clearTimeout(espera);
     };
-  }, [busqueda]);
+  }, [busqueda, version]);
 
   return (
     <Card style={{ backgroundColor: "rgb(77, 55, 119)" }}>
       <h2 className="text-xl font-bold text-white">Clientes con tarjeta de sellos</h2>
       <p className="text-sm text-gray-200">
-        Cuentas creadas desde la página. El sello se pone desde Turnos, en el turno del cliente.
+        Cuentas creadas desde la página. El sello y las promos se ponen desde Turnos, en el turno del
+        cliente; en el detalle se cargan sellos a mano.
       </p>
       <div>
         <Label htmlFor="buscar-cliente" className="text-white">
@@ -165,9 +181,17 @@ const Clientes = ({ esAdmin }) => {
       ) : (
         <ul className="flex flex-col gap-3">
           {estado.clientes.map((c) => (
-            <FilaCliente key={c._id} cliente={c} esAdmin={esAdmin} />
+            <FilaCliente key={c._id} cliente={c} esAdmin={esAdmin} onVerDetalle={setDetalle} />
           ))}
         </ul>
+      )}
+      {detalle && (
+        <DetalleCliente
+          clienteId={detalle}
+          esAdmin={esAdmin}
+          onCerrar={() => setDetalle(null)}
+          onCambio={() => setVersion((v) => v + 1)}
+        />
       )}
     </Card>
   );

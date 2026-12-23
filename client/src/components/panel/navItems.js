@@ -10,6 +10,7 @@ import {
   HiUsers,
   HiCurrencyDollar,
   HiIdentification,
+  HiTicket,
 } from "react-icons/hi";
 
 /**
@@ -30,6 +31,8 @@ export const NAV_ITEMS = [
   // Cuentas de la tarjeta de sellos. El barbero las ve para saber la tarjeta de
   // quien atiende; resetear la contraseña es solo del admin (en el servidor).
   { id: "clientes", label: "Clientes", icon: HiIdentification, roles: ["admin", "barbero"] },
+  // Interruptores de la tarjeta de sellos y sus números.
+  { id: "sellos", label: "Sellos", icon: HiTicket, roles: ["admin"] },
   { id: "mis-precios", label: "Mis Precios", icon: HiCurrencyDollar, roles: ["barbero"] },
   { id: "mis-horarios", label: "Mis Horarios", icon: HiClock, roles: ["barbero"] },
   // Banners NO está en el menú a propósito: la landing usa un banner fijo (la

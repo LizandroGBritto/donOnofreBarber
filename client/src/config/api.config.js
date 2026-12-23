@@ -73,6 +73,9 @@ const config = {
       vincularTurno: "/api/clientes/me/vincular-turno",
     },
 
+    // Interruptores de la tarjeta de sellos (público).
+    programaTarjeta: "/api/programa-tarjeta",
+
     servicios: {
       base: "/api/servicios",
       admin: "/api/servicios/admin/all",

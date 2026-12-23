@@ -20,6 +20,7 @@ import MisPrecios from "./panel/MisPrecios";
 import MisHorarios from "./panel/MisHorarios";
 import SellarTurno from "./panel/SellarTurno";
 import Clientes from "./panel/Clientes";
+import SeccionSellos from "./panel/SeccionSellos";
 import VistaPreviaArchivo from "./panel/VistaPreviaArchivo";
 import { itemsParaRol, vistaInicialParaRol } from "./panel/navItems";
 import NotificationManager from "./NotificationManager";
@@ -204,6 +205,8 @@ const AdminDashboard = () => {
 
   // Nuevos estados para filtros adicionales
   const [filtroEstado, setFiltroEstado] = useState("");
+  // "Más filtros" (fechas, estado, barbero) arranca plegado.
+  const [masFiltros, setMasFiltros] = useState(false);
   const [busqueda, setBusqueda] = useState("");
 
   // Estados para banners
@@ -1158,7 +1161,7 @@ const AdminDashboard = () => {
             )}
           </div>
           <div className="flex flex-col gap-2 mt-2">
-            <SellarTurno turno={turno} onSellado={actualizarTurno} />
+            <SellarTurno turno={turno} onActualizado={actualizarTurno} />
             <Button
               size="sm"
               onClick={() => {
@@ -1340,6 +1343,7 @@ const AdminDashboard = () => {
       <div className="p-4 md:p-6">
         {activeView === "dashboard" && <Dashboard />}
         {activeView === "clientes" && <Clientes esAdmin={!esBarbero} />}
+        {activeView === "sellos" && !esBarbero && <SeccionSellos />}
 
         {activeView === "mis-precios" && <MisPrecios barberoId={miBarberoId} />}
 
@@ -1386,81 +1390,15 @@ const AdminDashboard = () => {
 
         {activeView === "turnos" && (
           <div>
-            {/* Filtros */}
+            {/* Filtros: a la vista la búsqueda y los atajos; fechas, estado y
+                barbero en "Más filtros", plegado. */}
             <Card
               className="mb-6"
               style={{ backgroundColor: "rgb(77, 55, 119)" }}
             >
               <div className="space-y-4">
-                {/* Fila 1: Fechas */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="fechaDesde" className="text-white">
-                      Desde
-                    </Label>
-                    <TextInput
-                      id="fechaDesde"
-                      type="date"
-                      value={fechaDesde}
-                      onChange={(e) => setFechaDesde(e.target.value)}
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="fechaHasta" className="text-white">
-                      Hasta
-                    </Label>
-                    <TextInput
-                      id="fechaHasta"
-                      type="date"
-                      value={fechaHasta}
-                      onChange={(e) => setFechaHasta(e.target.value)}
-                    />
-                  </div>
-                </div>
-
-                {/* Fila 2: Estado, Barbero y búsqueda */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div>
-                    <Label htmlFor="filtroEstado" className="text-white">
-                      Estado
-                    </Label>
-                    <Select
-                      id="filtroEstado"
-                      value={filtroEstado}
-                      onChange={(e) => setFiltroEstado(e.target.value)}
-                    >
-                      <option value="">Todos los estados</option>
-                      <option value="disponible">Disponible</option>
-                      <option value="reservado">Reservado</option>
-                      <option value="pagado">Pagado</option>
-                      <option value="completado">Completado</option>
-                    </Select>
-                  </div>
-
-                  {/* Filtro por barbero: solo para admin. Un barbero ya recibe
-                      únicamente sus turnos desde el servidor, así que filtrar
-                      no tendría nada que filtrar. */}
-                  {!esBarbero && (
-                    <div>
-                      <Label htmlFor="filtroBarbero" className="text-white">
-                        Barbero
-                      </Label>
-                      <Select
-                        id="filtroBarbero"
-                        value={filtroBarbero}
-                        onChange={(e) => setFiltroBarbero(e.target.value)}
-                      >
-                        <option value="">Todos los barberos</option>
-                        {barberos.map((barbero) => (
-                          <option key={barbero._id} value={barbero._id}>
-                            {barbero.nombre}
-                          </option>
-                        ))}
-                      </Select>
-                    </div>
-                  )}
-
-                  <div>
+                <div className="flex flex-col md:flex-row md:items-end gap-3">
+                  <div className="flex-1">
                     <Label htmlFor="busqueda" className="text-white">
                       Buscar
                     </Label>
@@ -1472,35 +1410,119 @@ const AdminDashboard = () => {
                       onChange={(e) => setBusqueda(e.target.value)}
                     />
                   </div>
+                  <div className="grid grid-cols-3 gap-2 md:flex">
+                    <Button
+                      onClick={filtrarHoy}
+                      style={{ backgroundColor: "var(--primary-color)" }}
+                      size="sm"
+                    >
+                      Hoy
+                    </Button>
+                    <Button
+                      onClick={filtrarManana}
+                      style={{ backgroundColor: "var(--primary-color)" }}
+                      size="sm"
+                    >
+                      Mañana
+                    </Button>
+                    <Button
+                      onClick={filtrarSemana}
+                      style={{ backgroundColor: "var(--primary-color)" }}
+                      size="sm"
+                    >
+                      Esta semana
+                    </Button>
+                  </div>
                 </div>
 
-                {/* Fila 3: Botones de filtrado rápido */}
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-                  <Button
-                    onClick={filtrarHoy}
-                    style={{ backgroundColor: "var(--primary-color)" }}
-                    size="sm"
-                  >
-                    Hoy
-                  </Button>
-                  <Button
-                    onClick={filtrarManana}
-                    style={{ backgroundColor: "var(--primary-color)" }}
-                    size="sm"
-                  >
-                    Mañana
-                  </Button>
-                  <Button
-                    onClick={filtrarSemana}
-                    style={{ backgroundColor: "var(--primary-color)" }}
-                    size="sm"
-                  >
-                    Esta Semana
-                  </Button>
-                  <Button onClick={limpiarFiltros} color="gray" size="sm">
-                    Limpiar Filtros
-                  </Button>
-                </div>
+                {(() => {
+                  const activos = [fechaDesde, fechaHasta, filtroEstado, esBarbero ? "" : filtroBarbero].filter(
+                    Boolean
+                  ).length;
+                  return (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        size="xs"
+                        color="light"
+                        onClick={() => setMasFiltros((v) => !v)}
+                        aria-expanded={masFiltros}
+                        aria-controls="mas-filtros"
+                      >
+                        {masFiltros ? "Ocultar filtros" : "Más filtros"}
+                        {activos > 0 ? ` (${activos} activo${activos === 1 ? "" : "s"})` : ""}
+                      </Button>
+                      {(activos > 0 || busqueda) && (
+                        <Button onClick={limpiarFiltros} color="gray" size="xs">
+                          Limpiar filtros
+                        </Button>
+                      )}
+                    </div>
+                  );
+                })()}
+
+                {masFiltros && (
+                  <div id="mas-filtros" className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div>
+                      <Label htmlFor="fechaDesde" className="text-white">
+                        Desde
+                      </Label>
+                      <TextInput
+                        id="fechaDesde"
+                        type="date"
+                        value={fechaDesde}
+                        onChange={(e) => setFechaDesde(e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="fechaHasta" className="text-white">
+                        Hasta
+                      </Label>
+                      <TextInput
+                        id="fechaHasta"
+                        type="date"
+                        value={fechaHasta}
+                        onChange={(e) => setFechaHasta(e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="filtroEstado" className="text-white">
+                        Estado
+                      </Label>
+                      <Select
+                        id="filtroEstado"
+                        value={filtroEstado}
+                        onChange={(e) => setFiltroEstado(e.target.value)}
+                      >
+                        <option value="">Todos los estados</option>
+                        <option value="disponible">Disponible</option>
+                        <option value="reservado">Reservado</option>
+                        <option value="pagado">Pagado</option>
+                        <option value="completado">Completado</option>
+                      </Select>
+                    </div>
+                    {/* Filtro por barbero: solo para admin. Un barbero ya recibe
+                        únicamente sus turnos desde el servidor. */}
+                    {!esBarbero && (
+                      <div>
+                        <Label htmlFor="filtroBarbero" className="text-white">
+                          Barbero
+                        </Label>
+                        <Select
+                          id="filtroBarbero"
+                          value={filtroBarbero}
+                          onChange={(e) => setFiltroBarbero(e.target.value)}
+                        >
+                          <option value="">Todos los barberos</option>
+                          {barberos.map((barbero) => (
+                            <option key={barbero._id} value={barbero._id}>
+                              {barbero.nombre}
+                            </option>
+                          ))}
+                        </Select>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             </Card>
             {/* Tabla de Turnos - Desktop */}
@@ -1592,7 +1614,7 @@ const AdminDashboard = () => {
                           </Table.Cell>
                           <Table.Cell>
                             <div className="flex gap-2 items-start">
-                              <SellarTurno turno={turno} onSellado={actualizarTurno} />
+                              <SellarTurno turno={turno} onActualizado={actualizarTurno} />
                               <Button
                                 size="sm"
                                 onClick={() => {
