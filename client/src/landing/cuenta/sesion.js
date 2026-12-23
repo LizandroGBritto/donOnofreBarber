@@ -16,6 +16,7 @@ export const SesionCliente = createContext({
   programa: PROGRAMA_POR_DEFECTO,
   refrescar: async () => {},
   actualizarTarjeta: () => {},
+  actualizarCliente: () => {},
   salir: async () => {},
 });
 

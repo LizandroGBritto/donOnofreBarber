@@ -136,6 +136,38 @@ describe("reserva con cuenta de cliente", () => {
     expect(guardado.descuento).toBe(0);
     expect(guardado.costoTotal).toBe(50000);
   });
+
+  it("la cuenta se queda con el celular del último turno, para precargarlo", async () => {
+    const barbero = await crearBarbero();
+    const { corte } = await crearCatalogo();
+    await crearTurno(barbero, { hora: "10:00" });
+    await crearTurno(barbero, { hora: "16:00" });
+    const { cliente, cookie } = await registrar();
+
+    const primera = await reservar({ barbero, servicios: [corte], cookie, numero: "0981 111 222" });
+    expect(primera.status).toBe(200);
+    expect(primera.body.celularDeCuenta).toBe("0981111222");
+    expect((await Cliente.findById(cliente._id)).celular).toBe("0981111222");
+
+    const segunda = await reservar({ barbero, servicios: [corte], cookie, hora: "16:00", numero: "0982 333 444" });
+    expect(segunda.status).toBe(200);
+    expect((await Cliente.findById(cliente._id)).celular).toBe("0982333444");
+    const me = await request(app).get("/api/clientes/me").set("Cookie", cookie);
+    expect(me.body.cliente.celular).toBe("0982333444");
+  });
+
+  it("sin sesión no toca ninguna cuenta", async () => {
+    const barbero = await crearBarbero();
+    const { corte } = await crearCatalogo();
+    await crearTurno(barbero);
+    const { cliente } = await registrar();
+    await Cliente.updateOne({ _id: cliente._id }, { celular: "0981000000" });
+
+    const res = await reservar({ barbero, servicios: [corte], numero: "0985 555 666" });
+    expect(res.status).toBe(200);
+    expect(res.body.celularDeCuenta).toBeNull();
+    expect((await Cliente.findById(cliente._id)).celular).toBe("0981000000");
+  });
 });
 
 describe("canje automático del corte gratis", () => {

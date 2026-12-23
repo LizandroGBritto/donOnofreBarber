@@ -28,6 +28,7 @@ const MENSAJE_TURNO_DUPLICADO =
 
 const { tokenDeTurnoValido } = require("../utils/tokenTurno");
 const TarjetaService = require("../services/tarjeta.service");
+const ClienteModel = require("../models/cliente.model");
 
 // Pone al día la tarjeta del cliente de un turno que se liberó, para que el
 // premio vuelva en el momento. Si falla no importa: la próxima lectura de la
@@ -1328,6 +1329,19 @@ module.exports = {
         }
       }
 
+      // Con la sesión de cliente, la cuenta se queda con el celular de este
+      // turno: la próxima reserva lo precarga (el último usado, no el primero).
+      // Solo sirve para precargar; si falla, la reserva ya está hecha.
+      let celularDeCuenta = null;
+      if (req.cliente) {
+        celularDeCuenta = celular;
+        if (req.cliente.celular !== celular) {
+          await ClienteModel.updateOne({ _id: req.cliente._id }, { $set: { celular } }).catch(
+            (e) => console.error("No se pudo guardar el celular en la cuenta:", e.message)
+          );
+        }
+      }
+
       // Populate el barbero para la respuesta
       await turnoAEditar.populate("barbero", "nombre foto");
 
@@ -1374,6 +1388,7 @@ module.exports = {
         message: "Turno reservado exitosamente",
         turno: turnoAEditar,
         premioAplicado,
+        celularDeCuenta,
         tarjeta: req.cliente
           ? await TarjetaService.estadoDelCliente(req.cliente._id)
           : null,

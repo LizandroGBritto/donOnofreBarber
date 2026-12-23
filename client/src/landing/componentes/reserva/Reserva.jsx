@@ -30,7 +30,6 @@ import { avisoParaError } from "../../dominio/avisos";
 import { contar, guaranies } from "../../dominio/formato";
 import { idsDeTurnosPropios, recordarTurnoPropio } from "../../dominio/turnosPropios";
 import { anticiparPremio } from "../../dominio/tarjeta";
-import { guardarCelular } from "../../datos/clienteCuenta";
 import { useSesionCliente } from "../../cuenta/sesion";
 import { useEnPantalla } from "../../hooks/useEnPantalla";
 import { useMovimientoReducido } from "../../hooks/useMovimientoReducido";
@@ -183,10 +182,11 @@ const Reserva = ({ estado, despachar, barberos, ahora, contacto, ubicacion, fila
       setResultado(
         respuesta?.tarjeta ? { tarjeta: respuesta.tarjeta, premioAplicado: Boolean(respuesta.premioAplicado) } : null
       );
-      if (respuesta?.tarjeta) {
-        sesion.actualizarTarjeta(respuesta.tarjeta);
-        // La cuenta guarda el celular para la próxima. Si falla no importa.
-        if (sesion.cliente && !sesion.cliente.celular) guardarCelular(celular).catch(() => {});
+      if (respuesta?.tarjeta) sesion.actualizarTarjeta(respuesta.tarjeta);
+      // Con sesión, el servidor deja en la cuenta el celular de este turno: la
+      // próxima reserva precarga el último usado.
+      if (sesion.cliente && respuesta?.celularDeCuenta && respuesta.celularDeCuenta !== sesion.cliente.celular) {
+        sesion.actualizarCliente?.({ celular: respuesta.celularDeCuenta });
       }
       recordarTurnoPropio(turno, celular);
       setIdsPropios(idsDeTurnosPropios());

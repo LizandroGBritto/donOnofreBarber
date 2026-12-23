@@ -117,6 +117,8 @@ Ocultar un ítem es comodidad: la autorización la hace el servidor.
   atan al hash del `editToken`: si el turno cambia de dueño el aviso se descarta. La
   anticipación (60, 40, 20 o 5 min) está en el server y en `landing/dominio/recordatorio.js`;
   el endpoint de push solo acepta hosts de FCM, Mozilla, Windows y Apple.
+- La reserva con sesión de cliente deja en `Cliente.celular` el celular de ese turno (lo hace
+  el server y lo devuelve como `celularDeCuenta`): la próxima reserva precarga el último usado.
 - **Celular**: `server/utils/celular.js` es copia de `client/src/landing/dominio/celular.js`
   (con tests de los mismos casos). Paraguay se guarda `09XXXXXXXX`; otro país, `+<código>…`.
   Se evaluó `libphonenumber-js` y no se instaló: son reglas propias, por largo.

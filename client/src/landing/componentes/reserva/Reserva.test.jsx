@@ -10,7 +10,6 @@ import * as push from "../../datos/notificacionesPush";
 import { estadoInicial, reservaReducer } from "../../dominio/reserva";
 import { ProveedorNotificaciones } from "../Notificaciones";
 import { SesionCliente } from "../../cuenta/sesion";
-import * as cuenta from "../../datos/clienteCuenta";
 import Reserva from "./Reserva";
 
 vi.mock("../../datos/clienteLanding", () => ({
@@ -23,7 +22,6 @@ vi.mock("../../datos/clienteLanding", () => ({
 }));
 
 vi.mock("../../datos/clienteCuenta", () => ({
-  guardarCelular: vi.fn(() => Promise.resolve({})),
   obtenerPrograma: vi.fn(() => Promise.resolve({ activo: true, promociones: { amigo: true, dosAmigos: true } })),
   vincularTurno: vi.fn(),
   googleClientId: () => "",
@@ -373,6 +371,7 @@ describe("Reserva con la cuenta de cliente", () => {
     ...SIN_SESION,
     refrescar: vi.fn(),
     actualizarTarjeta: vi.fn(),
+    actualizarCliente: vi.fn(),
     cliente: { _id: "c1", nombre: "José Peña", email: "jose@gmail.com", celular: "0981123456" },
     tarjeta: { estado: "abierta", sellosParaPremio: 5, sellos: [], premio: null },
     ...extra,
@@ -389,6 +388,31 @@ describe("Reserva con la cuenta de cliente", () => {
 
     expect(await screen.findByLabelText("Nombre completo")).toHaveValue("José Peña");
     expect(screen.getByLabelText("Número de celular")).toHaveValue("0981123456");
+  });
+
+  it("reservar con otro celular deja ese en la sesión, para precargarlo la próxima", async () => {
+    const usuario = userEvent.setup();
+    const sesion = conSesion();
+    cliente.reservarTurno.mockResolvedValue({
+      turno: { _id: "t-libre", fecha: FECHA_18, hora: "11:00", nombreCliente: "José Peña", servicios: [] },
+      celularDeCuenta: "0982222333",
+      tarjeta: sesion.tarjeta,
+    });
+    render(<Arnes sesion={sesion} />);
+    await usuario.click(screen.getByRole("radio", { name: /Lisandro Alonzo/ }));
+    await usuario.click(await screen.findByRole("checkbox", { name: /Corte clásico/ }));
+    await usuario.click(screen.getByRole("button", { name: "Continuar" }));
+    await usuario.click(await screen.findByRole("button", { name: "11:00" }));
+    await usuario.click(screen.getByRole("button", { name: "Continuar" }));
+
+    const celular = await screen.findByLabelText("Número de celular");
+    await usuario.clear(celular);
+    await usuario.type(celular, "0982 222 333");
+    await usuario.click(screen.getByRole("button", { name: "Confirmar" }));
+
+    await waitFor(() => expect(cliente.reservarTurno).toHaveBeenCalled());
+    expect(cliente.reservarTurno.mock.calls[0][0].numeroCliente).toBe("0982222333");
+    await waitFor(() => expect(sesion.actualizarCliente).toHaveBeenCalledWith({ celular: "0982222333" }));
   });
 
   it("con la tarjeta completa anticipa el corte gratis y el ticket muestra el premio", async () => {
@@ -411,6 +435,7 @@ describe("Reserva con la cuenta de cliente", () => {
         servicios: [{ nombre: "Corte clásico", precio: 50000 }],
       },
       premioAplicado: true,
+      celularDeCuenta: "0981123456",
       tarjeta: { ...TARJETA_COMPLETA, premio: { ...TARJETA_COMPLETA.premio, reservado: true } },
     });
     render(<Arnes sesion={sesion} />);
@@ -429,8 +454,8 @@ describe("Reserva con la cuenta de cliente", () => {
     expect(sesion.actualizarTarjeta).toHaveBeenCalled();
     // Nada del premio viaja en el pedido: lo decide el servidor.
     expect(cliente.reservarTurno.mock.calls[0][0]).not.toHaveProperty("descuento");
-    // La cuenta ya tenía celular: no se vuelve a guardar.
-    expect(cuenta.guardarCelular).not.toHaveBeenCalled();
+    // Reservó con el mismo celular de la cuenta: la sesión no cambia.
+    expect(sesion.actualizarCliente).not.toHaveBeenCalled();
   });
 
   it("solo barba (sin corte): no anticipa el premio", async () => {

@@ -33,9 +33,6 @@ export const ingresarConGoogle = ({ credencial, turno }) =>
 
 export const salirDeCuenta = () => api.post(rutas.logout).then(() => null);
 
-/** Guarda el celular en la cuenta, para precargarlo en la próxima reserva. */
-export const guardarCelular = (celular) => api.put(rutas.me, { celular }).then((r) => r.data);
-
 export const vincularTurno = (turno) => api.post(rutas.vincularTurno, turno).then((r) => r.data);
 
 /**

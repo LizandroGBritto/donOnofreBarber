@@ -35,14 +35,19 @@ const ProveedorSesion = ({ children }) => {
     if (tarjeta) setEstado((e) => ({ ...e, tarjeta }));
   }, []);
 
+  // Cambios que el servidor ya guardó (p. ej. el celular de la última reserva).
+  const actualizarCliente = useCallback((campos) => {
+    setEstado((e) => (e.cliente ? { ...e, cliente: { ...e.cliente, ...campos } } : e));
+  }, []);
+
   const salir = useCallback(async () => {
     await salirDeCuenta();
     setEstado({ cargando: false, cliente: null, tarjeta: null });
   }, []);
 
   const valor = useMemo(
-    () => ({ ...estado, programa, refrescar, actualizarTarjeta, salir }),
-    [estado, programa, refrescar, actualizarTarjeta, salir]
+    () => ({ ...estado, programa, refrescar, actualizarTarjeta, actualizarCliente, salir }),
+    [estado, programa, refrescar, actualizarTarjeta, actualizarCliente, salir]
   );
 
   return <SesionCliente.Provider value={valor}>{children}</SesionCliente.Provider>;
