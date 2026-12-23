@@ -98,6 +98,10 @@ Ocultar un ítem es comodidad: la autorización la hace el servidor.
   un override por `(barbero, servicio)`; `activo: false` significa que ese barbero no lo
   ofrece. La reserva acepta `servicioIds` e **ignora cualquier precio del body**. Los
   `servicios[]` embebidos en `Agenda` son una foto del momento de la reserva, a propósito.
+- **La agenda se extiende sola**: cron diario a las 03:10 (Asunción) y al arrancar
+  (`AgendaGeneratorService.extenderHorizonte`). Solo genera los días posteriores al último
+  turno de cada barbero, hasta hoy + 3 meses: no recrea un turno borrado a mano. Antes nadie
+  la extendía y un barbero se quedó sin turnos.
 - **La reserva pública solo toma turnos generados**: `reservar-con-barbero` reclama un turno
   `disponible` existente y por delante de "ahora"; si no lo hay responde 409 y no crea nada.
   El índice parcial `turno_unico_por_barbero` `(barbero, fecha, hora)` impide la doble
@@ -140,8 +144,25 @@ Ocultar un ítem es comodidad: la autorización la hace el servidor.
   sin un servicio con `incluyeCorte` el premio queda guardado. `cliente`, `premio` y
   `selladoEn` de `Agenda` nunca se toman del cuerpo de un pedido.
 - Un turno sella una sola vez para siempre: `Agenda.selladoEn` se reclama con un update
-  condicionado (el índice `un_sello_por_turno` solo no alcanza: el sello vencido sale de la
-  tarjeta).
+  condicionado. El índice único `un_sello_por_turno` **ya no existe**: los sellos manuales no
+  tienen turno y chocaban en `null`. `scripts/quitarIndiceSelloPorTurno.js` lo borra
+  (idempotente).
+- **Promos, ajustes y programa** (`docs/plan-promociones-tarjeta.md`):
+  - "Trajo un amigo" = 2 sellos en lugar de 1. "Vino con dos amigos" = corte gratis en ese
+    turno (`premio.origen: "dos_amigos"`), sin sello. Las aplica el barbero desde Turnos.
+  - Los sellos que no entran van a `arrastre` (la próxima tarjeta), incluso con la tarjeta
+    completa.
+  - Toda escritura de `Tarjeta` hace `$inc: { __v: 1 }`; las que reescriben los arrays van
+    condicionadas al `__v` leído, con reintentos.
+  - Cada cambio deja un `MovimientoTarjeta`.
+  - `ProgramaTarjeta` (documento único) prende o apaga el programa y cada promo. Apagado: no
+    hay sellos nuevos, pero los premios ganados se respetan.
+  - La suspensión por cliente (`Cliente.tarjetaSuspendidaEn`) congela la tarjeta. Al
+    reactivar, las fechas se corren lo que duró la suspensión.
+  - Quitar sellos, suspender y el programa son solo admin. El barbero ve el detalle, carga
+    sellos y aplica promos en sus turnos.
+- Sin un `Servicio` con `esCortePremio` ni el canje ni "dos amigos" descuentan (409 que lo
+  dice). La base local importada no lo traía marcado; producción sí.
 
 ## Cliente
 
@@ -188,7 +209,10 @@ Ocultar un ítem es comodidad: la autorización la hace el servidor.
   `client.navigate()` porque la landing no escucha mensajes.
 - `utils/paraguayDate.js` importa el build de moment-timezone 1970–2030 (no el completo, que
   eran ~600 KB del chunk de la landing). Si se suma otra zona horaria, revisar el rango.
-- La reserva es `landing/componentes/reserva/Reserva.jsx`. `EditarTurno` se carga lazy.
+- La reserva es `landing/componentes/reserva/Reserva.jsx`. `/editar-turno` es
+  `landing/EditarTurno.jsx` (lazy, con los precios del barbero del turno; el viejo de
+  `components/` se borró). Un turno pasado, sellado o completado se ve solo en lectura, y el
+  server responde 409 (`motivoTurnoCerrado`).
 - `src/utils/sessionInterceptor.js` es lo que echa al admin cuando vence la cookie (401 en
   `/admin/*` → `/admin?sessionExpired=1`).
 
@@ -242,6 +266,12 @@ en la base de `MONGODB_URI` del `.env`. El probador no hace pruebas en navegador
   todos») está viejo: `getAllAgendas` ya filtra por barbero.
 - La sesión dura 250 horas a propósito (`app.config.js`). Las notificaciones push no
   dependen de ella.
+- Saneamiento global: `middleware/sanitizar.middleware.js` saca las claves con `$` o `.` (y
+  `__proto__`) de body, params y query. El JSON va limitado a 100 KB. Los textos libres que
+  se guardan (notas, "Trajo a", nombre de Google) pasan por `textoPlano`
+  (`utils/sanitizar.js`).
+- Límites de pedidos (`rateLimit.middleware.js`): 15 reservas cada 15 min por IP, y 30 fallos
+  cada 15 min en los enlaces con token. En los tests se saltean salvo con `TEST_RATE_LIMIT`.
 - CORS es una lista cerrada en `app.config.js`: un dominio nuevo va ahí o en
   `CLIENT_URL` / `CLIENT_URL_WWW`.
 - `.env.example` del server y del cliente son la lista de variables; mantenelos al día.

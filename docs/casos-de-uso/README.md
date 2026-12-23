@@ -33,6 +33,7 @@ las marcadas como corregidas.
 | 09 | [09-horarios-y-apertura.md](09-horarios-y-apertura.md) | Horarios del local y "abierto ahora" |
 | 10 | [10-contacto.md](10-contacto.md) | Contacto, copiar y enlaces |
 | 11 | [11-aviso-push.md](11-aviso-push.md) | Aviso push antes del turno |
+| 12 | [12-tarjeta-y-promociones.md](12-tarjeta-y-promociones.md) | Tarjeta de sellos, promos, gestión en el panel, fraude |
 
 ## Brechas corregidas
 
