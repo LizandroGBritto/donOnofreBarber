@@ -142,6 +142,14 @@ const sesionOTokenDeTurno = (req, res, next) => {
 };
 AgendaRouter.get("/:id", sesionOTokenDeTurno, AgendaController.getOneAgenda);
 
+// Tarjeta de sellos: el barbero del turno (o el admin) le pone el sello.
+AgendaRouter.post(
+  "/:id/sello",
+  authenticate,
+  requireTurnoPropio,
+  require("../controllers/tarjeta.controller").sellarTurno
+);
+
 // Crear turnos sueltos es tarea de scheduling: los genera el generador a
 // partir de los horarios. Solo admin.
 AgendaRouter.post(

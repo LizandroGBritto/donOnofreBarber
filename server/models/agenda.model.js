@@ -54,6 +54,28 @@ const AgendaSchema = new mongoose.Schema(
       default: "",
     },
 
+    // Cuenta de cliente dueña del turno (tarjeta de sellos). Solo se fija
+    // reservando con la sesión iniciada o con el editToken del turno; nunca
+    // desde el cuerpo de un pedido.
+    cliente: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Cliente",
+      default: null,
+      index: true,
+    },
+
+    // Turno del corte gratis de una tarjeta completa. `descuento` es el precio
+    // del corte de premio con este barbero al momento de reservar. Un turno con
+    // premio no suma sello.
+    premio: {
+      tarjeta: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Tarjeta",
+        default: null,
+      },
+      descuento: { type: Number, default: 0 },
+    },
+
     // Servicios seleccionados (referencia al modelo Servicio)
     servicios: [
       {

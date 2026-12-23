@@ -1,5 +1,6 @@
 const bcrypt = require("bcryptjs");
 const Cliente = require("../models/cliente.model");
+const TarjetaService = require("../services/tarjeta.service");
 const {
   abrirSesionCliente,
   cerrarSesionCliente,
@@ -171,7 +172,17 @@ module.exports = {
     return res.status(200).json({ message: "Sesión cerrada" });
   },
 
-  me: async (req, res) => res.status(200).json({ cliente: req.cliente.paraCliente() }),
+  me: async (req, res) => {
+    try {
+      return res.status(200).json({
+        cliente: req.cliente.paraCliente(),
+        tarjeta: await TarjetaService.estadoDelCliente(req.cliente._id),
+      });
+    } catch (error) {
+      console.error("Error leyendo la cuenta del cliente:", error);
+      return res.status(500).json({ message: "No se pudo leer tu cuenta" });
+    }
+  },
 
   /**
    * Nombre, celular y contraseña. Para cambiar una contraseña existente se pide

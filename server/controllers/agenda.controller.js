@@ -781,12 +781,14 @@ module.exports = {
         .json({ message: "Error al generar token", error: error.message });
     }
   },
+  // `cliente` y `premio` (tarjeta de sellos) tampoco: solo los fijan la
+  // reserva con sesión de cliente y tarjeta.service.js.
   // Estos endpoints (createAgenda, updateOneAgendaById) requieren sesión de
   // admin. Aun así, se excluyen campos administrados por el propio sistema
   // para que nunca se puedan sobreescribir por accidente desde el cliente.
   createAgenda: (req, res) => {
     // eslint-disable-next-line no-unused-vars
-    const { _id, createdAt, updatedAt, __v, editToken, ...datosPermitidos } =
+    const { _id, createdAt, updatedAt, __v, editToken, cliente, premio, ...datosPermitidos } =
       req.body;
     AgendaModel.create(datosPermitidos)
       .then((newlyCreatedAgenda) =>
@@ -801,7 +803,7 @@ module.exports = {
   updateOneAgendaById: async (req, res) => {
     try {
       // eslint-disable-next-line no-unused-vars
-      const { _id, createdAt, updatedAt, __v, editToken, ...datosPermitidos } =
+      const { _id, createdAt, updatedAt, __v, editToken, cliente, premio, ...datosPermitidos } =
         req.body;
 
       // Obtener el turno anterior para comparar cambios
