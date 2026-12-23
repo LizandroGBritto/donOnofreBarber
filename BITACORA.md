@@ -42,6 +42,13 @@ propio `add_header`).
 **Rollback:** `git reset --hard aeabd7e` en `/opt/dononofre`, restaurar
 `client/dist.viejo12` sobre `client/dist` y reiniciar.
 
+**Segundo despliegue, solo cliente (`4b75f7c`):** en `/privacidad` la dirección va sola
+("Dirección: …"); antes se armaba "ubicada en Sobre…". `dist` anterior en
+`client/dist.viejo13`, sin reiniciar el servicio. Verificado con `curl`: el HTML sirve el
+`index` del build nuevo con `no-cache` y el chunk de `Privacidad` ya no dice "ubicada en".
+La verificación en el navegador no se pudo hacer: la extensión de Chrome se desconectó
+(sesión de otra cuenta de claude.ai).
+
 ---
 
 ## 2026-12-19 — Revisión de accesos SSH y firewall reactivado
