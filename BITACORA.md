@@ -4,6 +4,32 @@ Registro histórico de auditorías, decisiones técnicas e incidentes del proyec
 
 ---
 
+## 2026-12-23 — La reserva con cuenta precarga el último celular usado
+
+**Commit:** `2b115ff`. Server 395 tests y cliente 304 en verde.
+
+Antes, la cuenta guardaba el celular solo si todavía no tenía uno, así que una reserva con
+otro número seguía precargando el primero. Ahora `reservar-con-barbero` con sesión de cliente
+deja en `Cliente.celular` el celular de ese turno y lo devuelve como `celularDeCuenta`. La
+landing actualiza la sesión con ese valor (`actualizarCliente`) y ya no hace el `PUT
+/api/clientes/me` aparte.
+
+**Despliegue:**
+- Copias previas: `mongodump` en `/root/predeploy-2026-12-23T19-25-00.archive.gz` y `dist` en
+  `/root/dist-predeploy-2026-12-23T19-25-00`.
+- `git pull --ff-only`. Swap del `dist`; el anterior quedó en `client/dist.viejo18`.
+- Assets viejos copiados: 85 archivos. Restart.
+
+**Verificado:** `/` y `/mi-tarjeta` → 200, y el HTML apunta a `index-CdX9mSZv.js`. El JS
+anterior sigue en 200 y la reserva sin datos → 400. No se hicieron reservas de prueba en
+producción.
+
+**Rollback:**
+1. En `/opt/dononofre`: `git reset --hard 9837c8e`.
+2. Restaurar `client/dist.viejo18` sobre `client/dist` y reiniciar.
+
+---
+
 ## 2026-12-23 — Promos de la tarjeta, gestión de sellos, `/editar-turno` nuevo y la agenda que se extiende sola
 
 **Commits desplegados:** `a4defcb` (agenda), `e1e64a5` (server: promos, ajustes, suspensión,
