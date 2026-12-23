@@ -4,6 +4,55 @@ Registro histórico de auditorías, decisiones técnicas e incidentes del proyec
 
 ---
 
+## 2026-12-23 — Promos de la tarjeta, gestión de sellos, `/editar-turno` nuevo y la agenda que se extiende sola
+
+**Commits desplegados:** `a4defcb` (agenda), `e1e64a5` (server: promos, ajustes, suspensión,
+programa, saneamiento y límites), `6e5dce5` (panel), `a8908cb` (landing) y `96a994c`
+(docs); HEAD en `96a994c`. Server 393 tests y cliente 303 en verde. Plan en
+`docs/plan-promociones-tarjeta.md`; recorrido en el navegador (41 casos, en local) en
+`docs/casos-de-uso/12-tarjeta-y-promociones.md`.
+
+**Despliegue:**
+- Copias previas: `mongodump` en `/root/predeploy-2026-12-23T18-32-22.archive.gz` y `dist` en
+  `/root/dist-predeploy-2026-12-23T18-32-22`.
+- `git pull --ff-only` como `dononofre`. Sin `npm ci`, porque no hay dependencias nuevas.
+- `node scripts/quitarIndiceSelloPorTurno.js`: índice eliminado.
+- `dist` compilado en local, con un solo `localhost` (el valor por defecto de axios). Swap del
+  `dist`; el anterior quedó en `client/dist.viejo17`.
+- Assets viejos copiados con `cp -an`: 77 archivos, 12 MB. `chown` y restart.
+
+**Agenda:** al arrancar la extendió hasta el 2027-03-23 con 81 turnos nuevos. Desde ahora corre
+también cada día a las 03:10 (Asunción).
+
+**Verificado contra el dominio:**
+- `/`, `/mi-tarjeta`, `/privacidad` y `/editar-turno/…` → 200, y el HTML apunta a
+  `index-Dt_GvgTb.js`. El JS anterior `index-DA_5Q2Gn.js` sigue en 200.
+- `GET /api/programa-tarjeta` → todo activo.
+- Métricas, sellar y `PUT` del programa sin sesión → 401.
+- Login de clientes con `{"$gt": ""}` → 400.
+- Los enlaces de turno mandan `RateLimit-Policy: 30;w=900`.
+- Nginx pasa `X-Forwarded-For` (con `trust proxy` en 1, los límites son por IP real).
+- En el navegador: `/editar-turno` con un token falso muestra el aviso nuevo, sin errores en
+  la consola, y `/mi-tarjeta` dibuja el botón de Google.
+
+**Catálogo:** antes de desplegar se confirmó que hay 1 servicio con `esCortePremio` y 2 con
+`incluyeCorte`. Sin eso, ni el canje ni «dos amigos» descuentan.
+
+**No** se crearon datos de prueba en producción.
+
+**Ya estaba antes, no es de este cambio:** el arranque avisa que falta `EVOLUTION_API_KEY` y
+hay `ECONNREFUSED 127.0.0.1:8081` al mandar WhatsApp, porque Evolution API no corre en la VPS.
+
+**Rollback:**
+1. En `/opt/dononofre`: `git reset --hard 5b663ec`.
+2. Restaurar `client/dist.viejo17` sobre `client/dist` y reiniciar.
+
+El código viejo no usa las colecciones nuevas (`movimientotarjetas`, `programatarjetas`) ni
+los campos nuevos (`arrastre`, `origen`, `tarjetaSuspendidaEn`). El índice
+`un_sello_por_turno` no hace falta recrearlo: el sellado ya no dependía de él.
+
+---
+
 ## 2026-12-23 — Botón de Google sin rectángulo blanco; assets viejos conservados
 
 **Commit:** `5ef4a56`, solo CSS del cliente. El contenedor del botón de Google heredaba
