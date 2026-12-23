@@ -46,11 +46,12 @@ Laravel; las reglas valen igual, traducidas al stack.
 
 Observado durante el relevamiento del 2026-11-17 (no es un veredicto de `/deteccion`):
 
-- **S-09 · `GET /api/agenda/:id` es pública y devuelve el turno entero**, con `editToken`,
-  `nombreCliente` y `numeroCliente` (`agenda.controller.js`, `getOneAgenda`). Los endpoints
-  públicos de disponibilidad sí sanean, pero exponen los `_id` de los turnos ocupados, así
-  que cualquiera puede obtener el token y editar o liberar el turno de otro. La verificación
-  de la bitácora del 2026-08-22 («0 `editToken` filtrados») miró los listados, no esta ruta.
+- ~~S-09 · `GET /api/agenda/:id` pública~~ (corregido el 2026-12-23, **sin desplegar**):
+  ahora pide `?t=<editToken>` (devuelve el turno sin el token; token malo o turno
+  inexistente → el mismo 404) o sesión del panel con `requireTurnoPropio`
+  (`sesionOTokenDeTurno` en `agenda.route.js`). `EditarTurno` manda el token. Los listados
+  públicos siguen exponiendo los `_id` de los turnos ocupados, a propósito: sin token ya no
+  sirven para nada. Tests: `tests/turnoPorId.test.js`.
 - **S-09 · `POST /:id/generar-token` y `POST /delete-and-create/:id`** solo llevan
   `authenticate`: un barbero puede operar sobre turnos de otro barbero (falta
   `requireTurnoPropio` o `requireAdmin`).
@@ -125,7 +126,8 @@ Ocultar un ítem es comodidad: la autorización la hace el servidor.
 
 - En desarrollo no hay proxy de Vite: el cliente (5173) le pega a `VITE_API_URL`
   (`http://localhost:8000`) con cookies cross-origin, por eso depende de la lista de CORS. En
-  producción `VITE_API_URL` va vacío (mismo origen detrás de Nginx).
+  producción `client/.env.production` lo fija en `https://alonzostyle.com` (mismo origen
+  detrás de Nginx); después de compilar, verificar que el `dist` no tenga `localhost`.
 - `src/config/api.config.js` centraliza las rutas y `src/hooks/useApi.js` es el único patrón
   de fetch (axios con `withCredentials`). Algunos flujos viejos del admin todavía llaman a
   `axios` directo; lo nuevo va por `useApi`.

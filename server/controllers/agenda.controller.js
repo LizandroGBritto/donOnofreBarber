@@ -26,6 +26,14 @@ const esTurnoDuplicado = (error) => error?.code === 11000;
 const MENSAJE_TURNO_DUPLICADO =
   "Ese barbero ya tiene un turno ese día a esa hora";
 
+// Compara el editToken guardado con el que trae el pedido, en tiempo
+// constante. Sin token guardado (turno libre o viejo) nunca es válido.
+const tokenDeTurnoValido = (guardado, recibido) => {
+  if (typeof guardado !== "string" || typeof recibido !== "string") return false;
+  if (!guardado || guardado.length !== recibido.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(guardado), Buffer.from(recibido));
+};
+
 module.exports = {
   // Endpoint para eliminar todos los turnos de hoy (usando hora de Paraguay)
   eliminarTurnosHoy: async (req, res) => {
@@ -720,15 +728,36 @@ module.exports = {
         .json({ message: "Error interno del servidor", error: error.message });
     }
   },
-  getOneAgenda: (req, res) => {
-    AgendaModel.findOne({ _id: req.params.id })
-      .populate("barbero", "nombre foto")
-      .then((oneSingleAgenda) =>
-        res.status(200).json({ agenda: oneSingleAgenda }),
-      )
-      .catch((err) =>
-        res.status(400).json({ message: "Algo salió mal", error: err }),
-      );
+  // La ruta deja pasar dos casos (ver sesionOTokenDeTurno en agenda.route.js):
+  // sesión del panel ya autorizada sobre este turno, o `?t=<editToken>`, que
+  // se valida acá. Con token, cualquier falla responde lo mismo (404) para no
+  // confirmar qué `_id` existen ni cuáles tienen token.
+  getOneAgenda: async (req, res) => {
+    const noEncontrado = () =>
+      res.status(404).json({ message: "Turno no encontrado" });
+
+    try {
+      if (!mongoose.Types.ObjectId.isValid(req.params.id)) return noEncontrado();
+
+      const turno = await AgendaModel.findById(req.params.id)
+        .populate("barbero", "nombre foto")
+        .lean();
+      if (!turno) return noEncontrado();
+
+      if (req.user) return res.status(200).json({ agenda: turno });
+
+      if (!tokenDeTurnoValido(turno.editToken, req.query.t)) {
+        return noEncontrado();
+      }
+
+      // El cliente ya tiene su token: no hace falta devolverlo.
+      // eslint-disable-next-line no-unused-vars
+      const { editToken, __v, ...visible } = turno;
+      return res.status(200).json({ agenda: visible });
+    } catch (error) {
+      console.error("Error al obtener turno:", error);
+      return res.status(500).json({ message: "Error al obtener el turno" });
+    }
   },
 
   // Admin: (re)generar el token de edición de un turno. Necesario para

@@ -130,8 +130,17 @@ AgendaRouter.post(
   AgendaController.generarTokenEdicion
 );
 
-// Pública: la necesita la página de edición de turno sin login (/editar-turno/:id)
-AgendaRouter.get("/:id", AgendaController.getOneAgenda);
+// Un turno entero solo lo ve quien tiene derecho sobre él:
+//  - con `?t=<editToken>`: el cliente desde /editar-turno/:id (sin login). El
+//    controller valida el token y no devuelve el token mismo.
+//  - sin token: sesión del panel, y el turno tiene que ser del barbero (o admin).
+// Antes era pública sin condiciones, y como la landing expone los `_id` de los
+// turnos ocupados, cualquiera obtenía nombre, celular y editToken (S-09).
+const sesionOTokenDeTurno = (req, res, next) => {
+  if (req.query.t) return next();
+  return authenticate(req, res, () => requireTurnoPropio(req, res, next));
+};
+AgendaRouter.get("/:id", sesionOTokenDeTurno, AgendaController.getOneAgenda);
 
 // Crear turnos sueltos es tarea de scheduling: los genera el generador a
 // partir de los horarios. Solo admin.

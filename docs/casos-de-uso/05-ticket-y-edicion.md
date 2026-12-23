@@ -26,7 +26,7 @@ y total). Tocarlo lo da vuelta y muestra cómo llegar. "Modificar o cancelar" ll
 
 | ID | Escenario | Resultado esperado | Cobertura |
 |---|---|---|---|
-| T-20 | Alguien copia un `_id` de la agenda pública y abre `GET /api/agenda/:id` | Debería pedir sesión o token. **BRECHA**: devuelve el turno entero con `editToken`, nombre y celular; con ese token se puede editar o liberar el turno de otro | **BRECHA** |
+| T-20 | Alguien copia un `_id` de la agenda pública y abre `GET /api/agenda/:id` | Sin sesión ni token: 401. Con un token equivocado: 404, igual que un turno inexistente. Con el token correcto: el turno sin el `editToken`. Corregido el 2026-12-23 (antes devolvía el turno entero con token, nombre y celular) | `test: turnoPorId.test.js`, `EditarTurno.test.jsx` |
 | T-21 | Se edita a mano localStorage y se agrega `editToken:<id ajeno>` con cualquier valor | En la landing se vería "Tu turno" en ese horario, pero el servidor rechaza cualquier edición sin el token real. Es cosmético | `manual` |
 | T-22 | Un barbero opera sobre el turno de otro con `POST /:id/generar-token` o `/delete-and-create/:id` | Debería rechazarse. **BRECHA**: esas rutas solo llevan `authenticate` | **BRECHA** |
 | T-24 | El admin libera un turno con `delete-and-create` | El horario debería volver a la agenda de ese barbero. **BRECHA**: el turno nuevo se crea sin `barbero`, así que no aparece en la reserva pública hasta que corre el generador (que crea otro) | **BRECHA** |

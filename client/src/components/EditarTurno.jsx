@@ -76,8 +76,18 @@ const EditarTurno = () => {
     const fetchTurno = async () => {
       try {
         setLoading(true);
+
+        // Sin el token del link, el servidor no entrega el turno: ni se pide.
+        if (!editToken) {
+          setError(
+            "Este enlace no es válido o ya expiró. Solicitá uno nuevo por WhatsApp."
+          );
+          return;
+        }
+
         const response = await axios.get(
-          `${import.meta.env.VITE_API_URL}/api/agenda/${turnoId}`
+          `${import.meta.env.VITE_API_URL}/api/agenda/${turnoId}`,
+          { params: { t: editToken } }
         );
         const turnoData = response.data.agenda;
 
@@ -89,14 +99,6 @@ const EditarTurno = () => {
         // Verificar que el turno tenga un cliente asignado
         if (!turnoData.nombreCliente || turnoData.nombreCliente.trim() === "") {
           setError("Este turno no tiene un cliente asignado");
-          return;
-        }
-
-        // Sin el token del link, no se puede editar/cancelar este turno.
-        if (!editToken) {
-          setError(
-            "Este enlace no es válido o ya expiró. Solicitá uno nuevo por WhatsApp."
-          );
           return;
         }
 
@@ -115,7 +117,13 @@ const EditarTurno = () => {
         // Los servicios se sincronizarán en el useEffect dedicado
       } catch (error) {
         console.error("Error al cargar turno:", error);
-        setError("Error al cargar la información del turno");
+        // 404 = turno inexistente o token que no corresponde (el servidor no
+        // distingue a propósito): para el cliente, el enlace ya no sirve.
+        setError(
+          error.response?.status === 404
+            ? "Este enlace no es válido o ya expiró. Solicitá uno nuevo por WhatsApp."
+            : "Error al cargar la información del turno"
+        );
       } finally {
         setLoading(false);
       }
