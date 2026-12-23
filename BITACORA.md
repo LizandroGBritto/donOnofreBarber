@@ -26,7 +26,18 @@ sin datos; `/`, `/privacidad`, `/api/barberos/activos`, `/api/servicios` e `/api
 **Ojo con la caché:** Nginx no manda `Cache-Control` para `index.html`, así que el navegador lo
 cachea por heurística (días, contando desde el despliegue anterior). La primera carga después
 de desplegar trajo el JS viejo hasta recargar. Con el JS viejo, "Modificar o cancelar" pide el
-turno sin token y muestra "Error al cargar". Falta `Cache-Control: no-cache` para el HTML.
+turno sin token y muestra "Error al cargar".
+
+**Corregido el mismo día:** `location = /index.html` con `Cache-Control: no-cache` en
+`/etc/nginx/sites-available/alonzostyle.com` (copia previa en
+`/root/nginx-alonzostyle.com.2026-12-23T04-31-17.bak`). Cubre `/`, `/privacidad` y
+cualquier ruta de la SPA, porque todas terminan en `index.html`. El bloque repite los cuatro
+encabezados de seguridad del `server`, porque un `add_header` en una `location` anula los
+heredados. Verificado con `curl -I`: `no-cache` una sola vez y HSTS, nosniff,
+X-Frame-Options y Referrer-Policy presentes. Quien ya tenía el HTML viejo cacheado lo
+conserva hasta que su navegador lo dé por vencido o recargue; desde el próximo despliegue
+ya no pasa. Pendiente menor: `/uploads/` tampoco hereda esos cuatro encabezados (tiene su
+propio `add_header`).
 
 **Rollback:** `git reset --hard aeabd7e` en `/opt/dononofre`, restaurar
 `client/dist.viejo12` sobre `client/dist` y reiniciar.

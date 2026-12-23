@@ -179,6 +179,9 @@ describe PM2, Atlas y un subdominio `api.*`. Lo real es una VPS con Nginx en un 
 systemd (`dononofre.service`) y MongoDB local. El build del cliente se hace **en local**,
 porque Vite se queda sin memoria en la VPS. En el server se instala con
 `npm ci --omit=dev`, porque `mongodb-memory-server` descarga un binario de MongoDB.
+Nginx sirve `index.html` con `Cache-Control: no-cache` (`location = /index.html`, que repite
+los encabezados de seguridad del `server`: un `add_header` en una `location` anula los
+heredados). Sin eso, después de un despliegue el navegador seguía con el JS viejo.
 
 ## Tests
 
