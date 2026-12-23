@@ -187,7 +187,7 @@
 
 .casilleros {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 8px;
   list-style: none;
   padding: 0;
@@ -195,6 +195,7 @@
 }
 
 .casillero {
+  position: relative;
   display: grid;
   place-items: center;
   aspect-ratio: 1;
@@ -210,6 +211,26 @@
   background: var(--accent);
   color: var(--on-accent);
 }
+
+/* La tijera del banner como estampa: un poco más grande que el círculo y
+   girada distinto en cada casillero, como sellada a mano. */
+.estampa {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 118%;
+  max-width: none;
+  height: auto;
+  transform: translate(-50%, -50%) rotate(var(--giro, 0deg));
+  filter: drop-shadow(0 2px 0 rgb(0 0 0 / 0.35));
+  pointer-events: none;
+}
+
+.casillero:nth-child(1) { --giro: -8deg; }
+.casillero:nth-child(2) { --giro: 6deg; }
+.casillero:nth-child(3) { --giro: -3deg; }
+.casillero:nth-child(4) { --giro: 10deg; }
+.casillero:nth-child(5) { --giro: -12deg; }
 
 .tarjetaResumen {
   color: var(--text);
@@ -244,6 +265,64 @@
 .premio {
   color: var(--accent-texto);
   font-weight: 700;
+}
+
+/* ---------- Aviso para crear la cuenta (esquina de la landing) ---------- */
+
+.aviso {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 30;
+  display: grid;
+  gap: 10px;
+  width: min(360px, calc(100vw - 32px));
+  padding: 16px 16px 16px 18px;
+  border-radius: 20px;
+  border: 2px solid var(--violet);
+  background: var(--surface);
+  box-shadow: 5px 5px 0 var(--violet);
+  color: var(--text);
+  animation: subir 0.25s ease-out;
+}
+
+.avisoCabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.avisoTitulo {
+  margin-top: 6px;
+  font: 400 1.1rem/1.2 var(--f-display);
+}
+
+.avisoTexto {
+  color: var(--mute);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.avisoAcciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@keyframes subir {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@media (max-width: 480px) {
+  .aviso {
+    left: 16px;
+    right: 16px;
+    width: auto;
+  }
 }
 
 /* ---------- /mi-tarjeta ---------- */
@@ -297,7 +376,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .fondo,
-  .caja {
+  .caja,
+  .aviso {
     animation: none;
   }
 }

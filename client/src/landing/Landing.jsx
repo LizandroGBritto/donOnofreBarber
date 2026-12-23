@@ -4,6 +4,7 @@ import Escenario from "./componentes/escenario/Escenario";
 import SeccionInfo from "./componentes/info/SeccionInfo";
 import SeccionInstagram from "./componentes/instagram/SeccionInstagram";
 import { ProveedorNotificaciones } from "./componentes/Notificaciones";
+import AvisoCuenta from "./cuenta/AvisoCuenta";
 import ProveedorSesion from "./cuenta/ProveedorSesion";
 import Pie from "./componentes/Pie";
 import Reserva from "./componentes/reserva/Reserva";
@@ -79,6 +80,7 @@ const Landing = () => {
             </main>
             <Pie />
           </div>
+          <AvisoCuenta paso={reserva.paso} confirmado={reserva.confirmado} />
         </div>
       </ProveedorSesion>
     </ProveedorNotificaciones>

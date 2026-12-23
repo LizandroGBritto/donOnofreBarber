@@ -1,9 +1,11 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as cuenta from "../datos/clienteCuenta";
+import { DEMORA_MS } from "../dominio/invitacionCuenta";
 import MiTarjeta from "../MiTarjeta";
+import AvisoCuenta from "./AvisoCuenta";
 import FormIngreso from "./FormIngreso";
 import InvitacionTarjeta from "./InvitacionTarjeta";
 import ProveedorSesion from "./ProveedorSesion";
@@ -187,5 +189,65 @@ describe("/mi-tarjeta", () => {
     await usuario.click(await screen.findByRole("button", { name: "Salir de mi cuenta" }));
     await waitFor(() => expect(cuenta.salirDeCuenta).toHaveBeenCalled());
     expect(await screen.findByRole("button", { name: "Entrar" })).toBeInTheDocument();
+  });
+});
+
+describe("AvisoCuenta (invitación en la landing)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    window.localStorage.clear();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    window.localStorage.clear();
+  });
+
+  const usuarioConReloj = () => userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  const esperarDemora = () => act(() => vi.advanceTimersByTime(DEMORA_MS + 10));
+
+  it("aparece unos segundos después, sin tomar el foco; «Ahora no» lo cierra y no vuelve", async () => {
+    const usuario = usuarioConReloj();
+    const { unmount } = conSesion(<AvisoCuenta paso={1} confirmado={null} />);
+    await waitFor(() => expect(cuenta.obtenerCuenta).toHaveBeenCalled());
+    expect(screen.queryByText("Tu corte gratis te espera")).not.toBeInTheDocument();
+
+    await esperarDemora();
+    expect(await screen.findByText("Tu corte gratis te espera")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    await usuario.click(screen.getByRole("button", { name: "Ahora no" }));
+    expect(screen.queryByText("Tu corte gratis te espera")).not.toBeInTheDocument();
+    unmount();
+
+    // Otra visita en el mismo dispositivo: sigue cerrado.
+    conSesion(<AvisoCuenta paso={1} confirmado={null} />);
+    await esperarDemora();
+    expect(screen.queryByText("Tu corte gratis te espera")).not.toBeInTheDocument();
+  });
+
+  it("no aparece a quien ya tiene cuenta", async () => {
+    cuenta.obtenerCuenta.mockResolvedValue({ cliente: CLIENTE, tarjeta: TARJETA });
+    conSesion(<AvisoCuenta paso={1} confirmado={null} />);
+    await waitFor(() => expect(cuenta.obtenerCuenta).toHaveBeenCalled());
+    await esperarDemora();
+    expect(screen.queryByText("Tu corte gratis te espera")).not.toBeInTheDocument();
+  });
+
+  it("no aparece mientras está reservando", async () => {
+    conSesion(<AvisoCuenta paso={2} confirmado={null} />);
+    await esperarDemora();
+    expect(screen.queryByText("Tu corte gratis te espera")).not.toBeInTheDocument();
+  });
+
+  it("«Crear cuenta» abre la ventana en la pestaña de crear", async () => {
+    const usuario = usuarioConReloj();
+    conSesion(<AvisoCuenta paso={1} confirmado={null} />);
+    await esperarDemora();
+    await usuario.click(await screen.findByRole("button", { name: "Crear cuenta" }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByLabelText("Nombre")).toBeInTheDocument();
+    await usuario.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.queryByText("Tu corte gratis te espera")).not.toBeInTheDocument();
   });
 });

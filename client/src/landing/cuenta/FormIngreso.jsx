@@ -36,7 +36,7 @@ const BotonGoogle = ({ onCredencial, deshabilitado }) => {
           callback: (respuesta) => onCredencialRef.current(respuesta.credential),
         });
         id.renderButton(contenedorRef.current, {
-          theme: "filled_black",
+          theme: "outline",
           size: "large",
           shape: "pill",
           text: "continue_with",

@@ -70,8 +70,16 @@ export const IconoCerrar = ({ tamano = 20 }) => (
   </svg>
 );
 
+export const IconoPersona = ({ tamano = 22 }) => (
+  <svg {...base} width={tamano} height={tamano} strokeWidth="2.2">
+    <circle cx="12" cy="8" r="4" />
+    <path d="M4 20.5c1.2-4 4.3-6 8-6s6.8 2 8 6" />
+  </svg>
+);
+
 const propsIcono = { tamano: PropTypes.number };
 IconoVolver.propTypes = propsIcono;
+IconoPersona.propTypes = propsIcono;
 IconoCopiar.propTypes = propsIcono;
 IconoTilde.propTypes = propsIcono;
 IconoInstagram.propTypes = { ...propsIcono, className: PropTypes.string };
