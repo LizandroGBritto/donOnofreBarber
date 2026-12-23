@@ -19,7 +19,7 @@ const mostrar = () =>
 describe("Privacidad", () => {
   it("dice qué datos se piden y toma el contacto del panel", async () => {
     cliente.obtenerContacto.mockResolvedValue({ whatsapp: "0981 123 456", correo: "hola@ejemplo.com" });
-    cliente.obtenerUbicacion.mockResolvedValue({ direccion: "Calle Falsa 123" });
+    cliente.obtenerUbicacion.mockResolvedValue({ direccion: "Sobre Calle Falsa 123" });
 
     mostrar();
 
@@ -27,7 +27,7 @@ describe("Privacidad", () => {
     expect(screen.getByText(/Nombre y celular/)).toBeInTheDocument();
     expect(await screen.findByText("WhatsApp: 0981 123 456")).toBeInTheDocument();
     expect(screen.getByText("Correo: hola@ejemplo.com")).toBeInTheDocument();
-    expect(screen.getByText(/ubicada en Calle Falsa 123/)).toBeInTheDocument();
+    expect(await screen.findByText("Dirección: Sobre Calle Falsa 123.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Volver/ })).toHaveAttribute("href", "/");
   });
 

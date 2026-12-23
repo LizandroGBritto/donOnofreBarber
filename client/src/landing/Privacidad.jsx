@@ -37,10 +37,12 @@ const Privacidad = () => {
 
         <h2 className={comunes.subtitulo}>Quiénes somos</h2>
         <p>
-          Alonzo Style es una barbería
-          {ubicacion.datos?.direccion ? ` ubicada en ${ubicacion.datos.direccion}` : ""}. Somos
-          responsables de los datos que dejás en este sitio al reservar un turno.
+          Alonzo Style es una barbería. Somos responsables de los datos que dejás en este sitio al
+          reservar un turno.
         </p>
+        {/* La dirección se escribe libre en el panel ("Sobre Gral. Artigas c/…"): va
+            sola, sin armar una frase alrededor que dependa de cómo empieza. */}
+        {ubicacion.datos?.direccion && <p>Dirección: {ubicacion.datos.direccion}.</p>}
 
         <h2 className={comunes.subtitulo}>Qué datos pedimos y para qué</h2>
         <ul>
