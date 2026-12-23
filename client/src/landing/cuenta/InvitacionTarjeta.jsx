@@ -54,6 +54,8 @@ const InvitacionTarjeta = ({ turno, resultado }) => {
     </Link>
   );
 
+  const pausada = sesion.programa?.activo === false;
+
   // Reservó con la sesión iniciada.
   if (resultado?.tarjeta) {
     if (resultado.premioAplicado) {
@@ -69,6 +71,8 @@ const InvitacionTarjeta = ({ turno, resultado }) => {
         </div>
       );
     }
+    // Pausada o suspendida: el turno no suma, no se promete.
+    if (pausada || resultado.tarjeta.suspendida) return null;
     return (
       <div className={estilos.invitacion}>
         <TarjetaSellos tarjeta={resultado.tarjeta} titulo="Este turno suma a tu tarjeta" />
@@ -77,6 +81,9 @@ const InvitacionTarjeta = ({ turno, resultado }) => {
       </div>
     );
   }
+
+  // Con la tarjeta pausada desde el panel, el ticket no invita ni promete sellos.
+  if (pausada) return null;
 
   if (vinculado && sesion.tarjeta) {
     return (

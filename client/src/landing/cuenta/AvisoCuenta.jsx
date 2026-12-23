@@ -3,6 +3,7 @@ import PropTypes from "prop-types";
 import { IconoCerrar } from "../componentes/Iconos";
 import { useNotificar } from "../componentes/notificar";
 import { DEMORA_MS, debeInvitar, guardarDescarte, leerDescarte } from "../dominio/invitacionCuenta";
+import { hayPromosDeAmigos } from "../dominio/tarjeta";
 import comunes from "../estilos/comunes.module.css";
 import ModalIngreso from "./ModalIngreso";
 import { useSesionCliente } from "./sesion";
@@ -65,6 +66,7 @@ const AvisoCuenta = ({ paso, confirmado }) => {
       confirmado,
       descartadaEn,
       ahora: Date.now(),
+      programaActivo: sesion.programa?.activo !== false,
     });
   if (!visible) return null;
 
@@ -80,7 +82,7 @@ const AvisoCuenta = ({ paso, confirmado }) => {
       </div>
       <p className={estilos.avisoTexto}>
         Creá tu cuenta: cada visita suma un sello y <span className={estilos.premio}>con 5, el corte es gratis</span>.
-        Además, beneficios exclusivos para clientes con cuenta.
+        {hayPromosDeAmigos(sesion.programa) && " Además, promos para cuando venís con amigos."}
       </p>
       <div className={estilos.avisoAcciones}>
         <button type="button" className={`${comunes.btn} ${comunes.primario}`} onClick={() => setModal(true)}>

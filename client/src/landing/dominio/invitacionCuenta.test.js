@@ -6,6 +6,10 @@ const DIA = 24 * 60 * 60 * 1000;
 const base = { cargando: false, cliente: null, paso: 1, confirmado: null, descartadaEn: null, ahora: AHORA };
 
 describe("debeInvitar", () => {
+  it("no invita con la tarjeta pausada desde el panel", () => {
+    expect(debeInvitar({ ...base, programaActivo: false })).toBe(false);
+  });
+
   it("invita a quien entra sin cuenta y todavía no reserva", () => {
     expect(debeInvitar(base)).toBe(true);
   });

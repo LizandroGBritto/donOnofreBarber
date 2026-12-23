@@ -12,7 +12,9 @@ const CLAVE = "invitacionCuenta:descartada";
 const DIA_MS = 24 * 60 * 60 * 1000;
 
 /** Si corresponde mostrar el aviso ahora. `ahora` en milisegundos. */
-export const debeInvitar = ({ cargando, cliente, paso, confirmado, descartadaEn, ahora }) => {
+export const debeInvitar = ({ cargando, cliente, paso, confirmado, descartadaEn, ahora, programaActivo = true }) => {
+  // Con la tarjeta pausada desde el panel no se invita a nadie.
+  if (!programaActivo) return false;
   if (cargando || cliente) return false;
   if (paso !== 1 || confirmado) return false;
   if (descartadaEn && ahora - descartadaEn < DIAS_SIN_MOSTRAR * DIA_MS) return false;

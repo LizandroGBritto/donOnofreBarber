@@ -23,6 +23,7 @@ vi.mock("./datos/clienteLanding", () => ({
 // Sin sesión de cliente: la landing se ve como siempre.
 vi.mock("./datos/clienteCuenta", () => ({
   obtenerCuenta: vi.fn(() => Promise.resolve(null)),
+  obtenerPrograma: vi.fn(() => Promise.resolve({ activo: true, promociones: { amigo: true, dosAmigos: true } })),
   salirDeCuenta: vi.fn(),
   googleClientId: () => "",
 }));

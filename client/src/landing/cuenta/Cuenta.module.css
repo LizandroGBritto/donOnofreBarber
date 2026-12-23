@@ -386,3 +386,68 @@
     animation: none;
   }
 }
+
+/* ---------- Promociones y avisos de «Mi tarjeta» ---------- */
+
+.promos {
+  display: grid;
+  gap: 12px;
+}
+
+.promosTitulo {
+  font: 400 1.15rem/1.25 var(--f-display);
+}
+
+.promosLista {
+  display: grid;
+  gap: 10px;
+  list-style: none;
+  padding: 0;
+}
+
+.promo {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 2px solid var(--line);
+  background: var(--surface);
+}
+
+.promoTitulo {
+  color: var(--accent-texto);
+  font-weight: 700;
+}
+
+.promoTexto {
+  color: var(--mute);
+  line-height: 1.45;
+}
+
+.sujeto {
+  color: var(--mute);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.suspendida {
+  display: grid;
+  gap: 10px;
+  padding: 18px;
+  border-radius: 20px;
+  border: 2px solid var(--warn);
+  background: var(--surface);
+}
+
+.suspendidaTitulo {
+  font: 400 1.15rem/1.25 var(--f-display);
+  color: var(--warn);
+}
+
+.pausa {
+  padding: 12px 16px;
+  border-radius: 16px;
+  border: 2px dashed var(--line);
+  color: var(--mute);
+  line-height: 1.45;
+}

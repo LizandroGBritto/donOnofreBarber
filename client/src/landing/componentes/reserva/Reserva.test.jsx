@@ -24,6 +24,7 @@ vi.mock("../../datos/clienteLanding", () => ({
 
 vi.mock("../../datos/clienteCuenta", () => ({
   guardarCelular: vi.fn(() => Promise.resolve({})),
+  obtenerPrograma: vi.fn(() => Promise.resolve({ activo: true, promociones: { amigo: true, dosAmigos: true } })),
   vincularTurno: vi.fn(),
   googleClientId: () => "",
 }));

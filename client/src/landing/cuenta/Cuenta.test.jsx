@@ -12,6 +12,7 @@ import ProveedorSesion from "./ProveedorSesion";
 
 vi.mock("../datos/clienteCuenta", () => ({
   obtenerCuenta: vi.fn(),
+  obtenerPrograma: vi.fn(() => Promise.resolve({ activo: true, promociones: { amigo: true, dosAmigos: true } })),
   registrarCuenta: vi.fn(),
   ingresarConEmail: vi.fn(),
   ingresarConGoogle: vi.fn(),
@@ -19,6 +20,13 @@ vi.mock("../datos/clienteCuenta", () => ({
   vincularTurno: vi.fn(),
   googleClientId: vi.fn(() => ""),
 }));
+
+vi.mock("../datos/clienteLanding", async (importOriginal) => ({
+  ...(await importOriginal()),
+  obtenerContacto: vi.fn(() => Promise.resolve({ whatsapp: "+595 983 974 440" })),
+}));
+
+const PROGRAMA = { activo: true, promociones: { amigo: true, dosAmigos: true } };
 
 const CLIENTE = { _id: "c1", nombre: "Ana Pérez", email: "ana@gmail.com", celular: "", conGoogle: false };
 const TARJETA = {
@@ -31,6 +39,7 @@ const TURNO = { _id: "t1", fecha: "2026-12-26T03:00:00.000Z", hora: "10:00", edi
 
 beforeEach(() => {
   cuenta.obtenerCuenta.mockResolvedValue(null);
+  cuenta.obtenerPrograma.mockResolvedValue(PROGRAMA);
   cuenta.googleClientId.mockReturnValue("");
 });
 
@@ -142,6 +151,23 @@ describe("InvitacionTarjeta (ticket)", () => {
     expect(cuenta.vincularTurno).toHaveBeenCalledWith({ turnoId: "t1", editToken: "tk-secreto" });
     expect(await screen.findByText("Este turno suma a tu tarjeta")).toBeInTheDocument();
   });
+
+  it("con la tarjeta pausada desde el panel no invita ni promete sellos", async () => {
+    cuenta.obtenerPrograma.mockResolvedValue({ ...PROGRAMA, activo: false });
+    conSesion(<InvitacionTarjeta turno={TURNO} />);
+    await waitFor(() => expect(cuenta.obtenerPrograma).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Crear cuenta o entrar" })).not.toBeInTheDocument()
+    );
+  });
+
+  it("con la tarjeta suspendida, el ticket no dice que el turno suma", async () => {
+    const suspendida = { ...TARJETA, suspendida: true };
+    cuenta.obtenerCuenta.mockResolvedValue({ cliente: CLIENTE, tarjeta: suspendida });
+    conSesion(<InvitacionTarjeta turno={TURNO} resultado={{ tarjeta: suspendida, premioAplicado: false }} />);
+    await waitFor(() => expect(cuenta.obtenerCuenta).toHaveBeenCalled());
+    expect(screen.queryByText("Este turno suma a tu tarjeta")).not.toBeInTheDocument();
+  });
 });
 
 describe("/mi-tarjeta", () => {
@@ -162,8 +188,63 @@ describe("/mi-tarjeta", () => {
     pagina();
     expect(await screen.findByText("Hola, Ana Pérez.")).toBeInTheDocument();
     expect(screen.getByText("Te faltan 4 sellos para el corte gratis.")).toBeInTheDocument();
-    expect(screen.getByText("Sello del 10 de diciembre")).toBeInTheDocument();
+    expect(screen.getByText("Sello · 10 de diciembre")).toBeInTheDocument();
     expect(screen.getByText("vence el 10 de marzo")).toBeInTheDocument();
+  });
+
+  it("muestra las promociones activas, con «Sujeto a revisión»", async () => {
+    cuenta.obtenerCuenta.mockResolvedValue({ cliente: CLIENTE, tarjeta: TARJETA });
+    pagina();
+    expect(await screen.findByRole("heading", { name: "Promociones activas" })).toBeInTheDocument();
+    expect(screen.getByText("Cada visita suma un sello")).toBeInTheDocument();
+    expect(screen.getByText("Traé un amigo")).toBeInTheDocument();
+    expect(screen.getByText("Vení con dos amigos")).toBeInTheDocument();
+    expect(screen.getByText(/Sujeto a revisión/)).toBeInTheDocument();
+  });
+
+  it("una promo apagada desde el panel no se muestra", async () => {
+    cuenta.obtenerCuenta.mockResolvedValue({ cliente: CLIENTE, tarjeta: TARJETA });
+    cuenta.obtenerPrograma.mockResolvedValue({ activo: true, promociones: { amigo: false, dosAmigos: true } });
+    pagina();
+    expect(await screen.findByText("Vení con dos amigos")).toBeInTheDocument();
+    expect(screen.queryByText("Traé un amigo")).not.toBeInTheDocument();
+  });
+
+  it("con la tarjeta pausada avisa que no suma y no muestra promos", async () => {
+    cuenta.obtenerCuenta.mockResolvedValue({ cliente: CLIENTE, tarjeta: TARJETA });
+    cuenta.obtenerPrograma.mockResolvedValue({ ...PROGRAMA, activo: false });
+    pagina();
+    expect(await screen.findByText(/está en pausa/)).toBeInTheDocument();
+    expect(screen.queryByText("Promociones activas")).not.toBeInTheDocument();
+    // La tarjeta se sigue viendo.
+    expect(screen.getByText("1 de 5")).toBeInTheDocument();
+  });
+
+  it("suspendida: muestra el aviso con el contacto en lugar de los sellos", async () => {
+    cuenta.obtenerCuenta.mockResolvedValue({ cliente: CLIENTE, tarjeta: { ...TARJETA, suspendida: true } });
+    pagina();
+    expect(await screen.findByText("Tu tarjeta está suspendida")).toBeInTheDocument();
+    expect(screen.getByText(/contactá a administración/)).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Escribir a administración" })).toHaveAttribute(
+      "href",
+      "https://wa.me/595983974440"
+    );
+    expect(screen.queryByText("1 de 5")).not.toBeInTheDocument();
+    expect(screen.queryByText("Promociones activas")).not.toBeInTheDocument();
+  });
+
+  it("los sellos de promo y los que esperan la próxima tarjeta se explican", async () => {
+    cuenta.obtenerCuenta.mockResolvedValue({
+      cliente: CLIENTE,
+      tarjeta: {
+        ...TARJETA,
+        enEspera: 1,
+        sellos: [{ ...TARJETA.sellos[0], origen: "promo_amigo" }],
+      },
+    });
+    pagina();
+    expect(await screen.findByText("Promo: trajiste un amigo · 10 de diciembre")).toBeInTheDocument();
+    expect(screen.getByText(/1 sello esperando/)).toBeInTheDocument();
   });
 
   it("con el premio disponible muestra hasta cuándo vale", async () => {
@@ -231,6 +312,23 @@ describe("AvisoCuenta (invitación en la landing)", () => {
     await waitFor(() => expect(cuenta.obtenerCuenta).toHaveBeenCalled());
     await esperarDemora();
     expect(screen.queryByText("Tu corte gratis te espera")).not.toBeInTheDocument();
+  });
+
+  it("no aparece con la tarjeta pausada desde el panel", async () => {
+    cuenta.obtenerPrograma.mockResolvedValue({ ...PROGRAMA, activo: false });
+    conSesion(<AvisoCuenta paso={1} confirmado={null} />);
+    await waitFor(() => expect(cuenta.obtenerPrograma).toHaveBeenCalled());
+    await esperarDemora();
+    expect(screen.queryByText("Tu corte gratis te espera")).not.toBeInTheDocument();
+  });
+
+  it("nombra las promos de amigos solo si hay alguna activa", async () => {
+    cuenta.obtenerPrograma.mockResolvedValue({ activo: true, promociones: { amigo: false, dosAmigos: false } });
+    conSesion(<AvisoCuenta paso={1} confirmado={null} />);
+    await waitFor(() => expect(cuenta.obtenerPrograma).toHaveBeenCalled());
+    await esperarDemora();
+    expect(await screen.findByText("Tu corte gratis te espera")).toBeInTheDocument();
+    expect(screen.queryByText(/promos para cuando venís con amigos/)).not.toBeInTheDocument();
   });
 
   it("no aparece mientras está reservando", async () => {

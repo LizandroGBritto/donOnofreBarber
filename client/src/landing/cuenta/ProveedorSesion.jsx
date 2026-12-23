@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import PropTypes from "prop-types";
-import { obtenerCuenta, salirDeCuenta } from "../datos/clienteCuenta";
+import { obtenerCuenta, obtenerPrograma, salirDeCuenta } from "../datos/clienteCuenta";
+import { PROGRAMA_POR_DEFECTO } from "../dominio/tarjeta";
 import { SesionCliente } from "./sesion";
 
 /** Pregunta al servidor por la sesión de cliente al montar y la comparte. */
 const ProveedorSesion = ({ children }) => {
   const [estado, setEstado] = useState({ cargando: true, cliente: null, tarjeta: null });
+  const [programa, setPrograma] = useState(PROGRAMA_POR_DEFECTO);
 
   const refrescar = useCallback(async () => {
     try {
@@ -21,6 +23,14 @@ const ProveedorSesion = ({ children }) => {
     refrescar();
   }, [refrescar]);
 
+  useEffect(() => {
+    let vigente = true;
+    obtenerPrograma().then((p) => vigente && setPrograma(p));
+    return () => {
+      vigente = false;
+    };
+  }, []);
+
   const actualizarTarjeta = useCallback((tarjeta) => {
     if (tarjeta) setEstado((e) => ({ ...e, tarjeta }));
   }, []);
@@ -31,8 +41,8 @@ const ProveedorSesion = ({ children }) => {
   }, []);
 
   const valor = useMemo(
-    () => ({ ...estado, refrescar, actualizarTarjeta, salir }),
-    [estado, refrescar, actualizarTarjeta, salir]
+    () => ({ ...estado, programa, refrescar, actualizarTarjeta, salir }),
+    [estado, programa, refrescar, actualizarTarjeta, salir]
   );
 
   return <SesionCliente.Provider value={valor}>{children}</SesionCliente.Provider>;

@@ -9,6 +9,54 @@ import { MESES } from "./agenda";
 
 export const SELLOS_POR_DEFECTO = 5;
 
+/** Interruptores de la tarjeta mientras no responde el servidor. */
+export const PROGRAMA_POR_DEFECTO = {
+  activo: true,
+  promociones: { amigo: true, dosAmigos: true },
+};
+
+/** De dónde salió un sello, en palabras del cliente. */
+export const ORIGEN_SELLO = {
+  turno: "Visita",
+  promo_amigo: "Promo: trajiste un amigo",
+  manual: "Sumado por el local",
+};
+
+/**
+ * Las promociones que se muestran en «Mi tarjeta». Los textos son fijos; el
+ * panel solo decide cuáles están activas. La regla base (un sello por visita)
+ * se muestra siempre que la tarjeta esté activa.
+ */
+export const promocionesActivas = (programa = PROGRAMA_POR_DEFECTO) => {
+  if (!programa?.activo) return [];
+  const lista = [
+    {
+      clave: "visita",
+      titulo: "Cada visita suma un sello",
+      texto: "Con 5 sellos, tu próximo corte es gratis.",
+    },
+  ];
+  if (programa.promociones?.amigo) {
+    lista.push({
+      clave: "amigo",
+      titulo: "Traé un amigo",
+      texto: "Si venís a cortarte con un amigo, tu visita suma 2 sellos en lugar de 1.",
+    });
+  }
+  if (programa.promociones?.dosAmigos) {
+    lista.push({
+      clave: "dosAmigos",
+      titulo: "Vení con dos amigos",
+      texto: "Si vienen los tres al mismo tiempo, tu corte de ese día es gratis.",
+    });
+  }
+  return lista;
+};
+
+/** Hay alguna promo de amigos activa (para nombrarlas en las invitaciones). */
+export const hayPromosDeAmigos = (programa = PROGRAMA_POR_DEFECTO) =>
+  Boolean(programa?.activo && (programa.promociones?.amigo || programa.promociones?.dosAmigos));
+
 const total = (tarjeta) => tarjeta?.sellosParaPremio || SELLOS_POR_DEFECTO;
 
 /** Hay un corte gratis listo para usar en la próxima reserva con corte. */

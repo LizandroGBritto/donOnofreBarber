@@ -1,4 +1,5 @@
 import { createContext, useContext } from "react";
+import { PROGRAMA_POR_DEFECTO } from "../dominio/tarjeta";
 
 /**
  * Sesión de la cuenta de cliente (tarjeta de sellos) en la landing.
@@ -11,6 +12,8 @@ export const SesionCliente = createContext({
   cargando: false,
   cliente: null,
   tarjeta: null,
+  // Interruptores de la tarjeta (programa y promos), del servidor.
+  programa: PROGRAMA_POR_DEFECTO,
   refrescar: async () => {},
   actualizarTarjeta: () => {},
   salir: async () => {},

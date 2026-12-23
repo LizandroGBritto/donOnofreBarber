@@ -74,9 +74,18 @@ export const turnoConfirmado = PropTypes.shape({
 /** Tarjeta de sellos tal como la resume el servidor (`tarjeta.service.js`). */
 export const tarjeta = PropTypes.shape({
   estado: PropTypes.oneOf(["abierta", "completa"]).isRequired,
+  suspendida: PropTypes.bool,
   sellosParaPremio: PropTypes.number,
-  sellos: PropTypes.arrayOf(PropTypes.shape({ fecha: PropTypes.string, venceEl: PropTypes.string })).isRequired,
+  enEspera: PropTypes.number,
+  sellos: PropTypes.arrayOf(
+    PropTypes.shape({ fecha: PropTypes.string, venceEl: PropTypes.string, origen: PropTypes.string })
+  ).isRequired,
   premio: PropTypes.shape({ venceEl: PropTypes.string, reservado: PropTypes.bool }),
+});
+
+export const programa = PropTypes.shape({
+  activo: PropTypes.bool,
+  promociones: PropTypes.shape({ amigo: PropTypes.bool, dosAmigos: PropTypes.bool }),
 });
 
 /** Resultado de reservar: además del turno, cómo quedó la tarjeta si había sesión. */

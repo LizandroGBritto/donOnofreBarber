@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { anticiparPremio, casilleros, fechaCorta, premioDisponible, progreso, resumenTarjeta } from "./tarjeta";
+import {
+  anticiparPremio,
+  casilleros,
+  fechaCorta,
+  hayPromosDeAmigos,
+  premioDisponible,
+  progreso,
+  promocionesActivas,
+  resumenTarjeta,
+} from "./tarjeta";
 
 const abierta = (n) => ({
   estado: "abierta",
@@ -74,5 +83,28 @@ describe("tarjeta de sellos (vista)", () => {
   it("formatea la fecha en Asunción", () => {
     // 02:00 UTC del 1 de marzo = 23:00 del 28 de febrero en Asunción.
     expect(fechaCorta("2027-03-01T02:00:00.000Z")).toBe("28 de febrero");
+  });
+});
+
+describe("promociones", () => {
+  const programa = (activo, amigo, dosAmigos) => ({ activo, promociones: { amigo, dosAmigos } });
+
+  it("con todo activo: la regla base y las dos promos, en ese orden", () => {
+    expect(promocionesActivas(programa(true, true, true)).map((p) => p.clave)).toEqual([
+      "visita",
+      "amigo",
+      "dosAmigos",
+    ]);
+  });
+
+  it("cada promo se apaga por separado; la regla base queda", () => {
+    expect(promocionesActivas(programa(true, false, true)).map((p) => p.clave)).toEqual(["visita", "dosAmigos"]);
+    expect(promocionesActivas(programa(true, false, false)).map((p) => p.clave)).toEqual(["visita"]);
+    expect(hayPromosDeAmigos(programa(true, false, false))).toBe(false);
+  });
+
+  it("con la tarjeta pausada no hay promociones", () => {
+    expect(promocionesActivas(programa(false, true, true))).toEqual([]);
+    expect(hayPromosDeAmigos(programa(false, true, true))).toBe(false);
   });
 });

@@ -67,6 +67,21 @@ export const listarTurnosDeBarbero = (barberoId) =>
       .then((r) => r.data?.agendas || [])
   );
 
+/**
+ * El turno del link de edición (`?t=<editToken>`). Sin el token el servidor
+ * no lo entrega (S-09). Editar y liberar van con el mismo token.
+ */
+export const obtenerMiTurno = (turnoId, token) =>
+  api.get(rutas.agenda.byId(turnoId), { params: { t: token } }).then((r) => r.data?.agenda || null);
+
+export const editarMiTurno = (turnoId, token, datos) =>
+  api
+    .put(rutas.agenda.editarMiTurno(turnoId), datos, { params: { t: token } })
+    .then((r) => r.data?.agenda || null);
+
+export const liberarMiTurno = (turnoId, token) =>
+  api.post(rutas.agenda.liberarMiTurno(turnoId), {}, { params: { t: token } }).then((r) => r.data);
+
 export const obtenerContacto = () =>
   api.get(rutas.contacto).then((r) => r.data?.contacto ?? null, nuloSi404);
 

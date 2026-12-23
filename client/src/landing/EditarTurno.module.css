@@ -1,0 +1,53 @@
+/* /editar-turno: lo propio de esta vista. El resto viene de la reserva y la cuenta. */
+
+/*
+ * Los hijos de una grilla tienen min-width: auto: sin esto el carril de
+ * servicios (overflow-x) estiraba el formulario al ancho de todas las tarjetas
+ * y el recibo se salía de la pantalla.
+ */
+.contenido > *,
+.contenido form > * {
+  min-width: 0;
+}
+
+.mensaje {
+  padding: 12px 16px;
+  border-radius: 14px;
+  border: 2px solid var(--warn);
+  color: var(--text);
+  line-height: 1.4;
+}
+
+.mensaje[data-ok="true"] {
+  border-color: var(--ok);
+}
+
+.confirmar {
+  display: grid;
+  gap: 10px;
+  padding: 18px;
+  border-radius: 20px;
+  border: 2px solid var(--warn);
+  background: var(--surface);
+}
+
+.confirmarTitulo,
+.listoTitulo {
+  font: 400 1.15rem/1.25 var(--f-display);
+}
+
+.confirmarAcciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.listo {
+  display: grid;
+  gap: 8px;
+  padding: 18px;
+  border-radius: 20px;
+  border: 3px solid var(--violet);
+  background: var(--raise);
+  box-shadow: 5px 5px 0 var(--violet);
+}

@@ -1,5 +1,6 @@
 import api from "../../hooks/useApi";
 import config from "../../config/api.config";
+import { PROGRAMA_POR_DEFECTO } from "../dominio/tarjeta";
 
 /**
  * Cuenta de cliente de la landing (tarjeta de sellos).
@@ -36,6 +37,16 @@ export const salirDeCuenta = () => api.post(rutas.logout).then(() => null);
 export const guardarCelular = (celular) => api.put(rutas.me, { celular }).then((r) => r.data);
 
 export const vincularTurno = (turno) => api.post(rutas.vincularTurno, turno).then((r) => r.data);
+
+/**
+ * Interruptores de la tarjeta (programa y promos). Si falla, se asume todo
+ * activo: lo peor es mostrar una invitación de más, no esconder la tarjeta.
+ */
+export const obtenerPrograma = () =>
+  api.get(config.api.programaTarjeta).then(
+    (r) => r.data?.programa || PROGRAMA_POR_DEFECTO,
+    () => PROGRAMA_POR_DEFECTO
+  );
 
 /** Client ID de Google. Sin él no se ofrece el botón (integración sin credenciales). */
 export const googleClientId = () => import.meta.env.VITE_GOOGLE_CLIENT_ID || "";

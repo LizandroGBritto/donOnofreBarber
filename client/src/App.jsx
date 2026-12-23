@@ -11,7 +11,7 @@ const Admin = lazy(() => import("./views/Admin"));
 const Login = lazy(() => import("./views/Login"));
 // Se llega desde el ticket o el WhatsApp de recordatorio; trae MUI, que la
 // landing no usa.
-const EditarTurno = lazy(() => import("./components/EditarTurno"));
+const EditarTurno = lazy(() => import("./landing/EditarTurno"));
 const Privacidad = lazy(() => import("./landing/Privacidad"));
 const MiTarjeta = lazy(() => import("./landing/MiTarjeta"));
 

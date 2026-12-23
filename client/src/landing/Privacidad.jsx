@@ -82,6 +82,11 @@ const Privacidad = () => {
             <strong>Tus sellos</strong>: qué turno sumó cada uno, con qué barbero y cuándo, y si
             usaste el corte gratis. Los sellos vencen a los 90 días.
           </li>
+          <li>
+            <strong>El historial de tu tarjeta</strong>: cada sello, promo o ajuste que hace el
+            local, quién lo hizo y el motivo. En las promos de amigos se anota el nombre que nos
+            das de quien te acompañó, solo para revisar la promo.
+          </li>
         </ul>
         <p>
           La sesión de la cuenta queda guardada en tu navegador con una cookie, hasta que salgas o
