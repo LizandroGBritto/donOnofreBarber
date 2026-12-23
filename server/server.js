@@ -42,4 +42,8 @@ app.listen(PORT, async () => {
   } catch (error) {
     console.error("❌ Error inicializando servicio de agenda:", error);
   }
+
+  // Si el server estuvo apagado cuando tocaba el cron diario, la agenda se
+  // pone al día al arrancar.
+  await CronService.extenderAgenda();
 });

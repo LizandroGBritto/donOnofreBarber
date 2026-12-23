@@ -381,6 +381,66 @@ describe("horarios por barbero", () => {
     });
   });
 
+  describe("extender el horizonte (cron diario)", () => {
+    const enDias = (n) => new Date(Date.now() + n * 24 * 60 * 60 * 1000);
+
+    it("genera desde hoy si el barbero no tiene turnos futuros", async () => {
+      const barbero = await crearBarbero("Sin Agenda");
+      await crearHorarioGlobal("09:00");
+
+      const resultado = await AgendaGenerator.extenderHorizonte(enDias(4));
+
+      // Hoy + 4 días, un turno por día.
+      expect(resultado.turnosCreados).toBe(5);
+      expect(await AgendaModel.countDocuments({ barbero: barbero._id })).toBe(5);
+    });
+
+    it("solo agrega los días posteriores al último turno: no recrea uno borrado", async () => {
+      const barbero = await crearBarbero("Con Hueco");
+      await crearHorarioGlobal("09:00");
+      await AgendaGenerator.extenderHorizonte(enDias(3));
+
+      // Alguien borró a mano el turno de mañana.
+      const borrado = await AgendaModel.findOne({ barbero: barbero._id }).sort({ fecha: 1 }).skip(1);
+      await AgendaModel.deleteOne({ _id: borrado._id });
+
+      const resultado = await AgendaGenerator.extenderHorizonte(enDias(5));
+
+      expect(resultado.turnosCreados).toBe(2);
+      expect(await AgendaModel.countDocuments({ barbero: barbero._id })).toBe(5);
+      expect(
+        await AgendaModel.countDocuments({ barbero: barbero._id, fecha: borrado.fecha })
+      ).toBe(0);
+    });
+
+    it("es idempotente y respeta a cada barbero por separado", async () => {
+      const largo = await crearBarbero("Largo");
+      const corto = await crearBarbero("Corto");
+      await crearHorarioGlobal("09:00");
+      await AgendaGenerator.extenderHorizonte(enDias(1));
+      await BarberoModel.updateOne({ _id: corto._id }, { activo: false });
+      await AgendaGenerator.extenderHorizonte(enDias(4));
+      await BarberoModel.updateOne({ _id: corto._id }, { activo: true });
+
+      await AgendaGenerator.extenderHorizonte(enDias(4));
+      const segunda = await AgendaGenerator.extenderHorizonte(enDias(4));
+
+      expect(segunda.turnosCreados).toBe(0);
+      expect(await AgendaModel.countDocuments({ barbero: largo._id })).toBe(5);
+      expect(await AgendaModel.countDocuments({ barbero: corto._id })).toBe(5);
+    });
+
+    it("no le genera turnos a un barbero inactivo", async () => {
+      const barbero = await crearBarbero("Inactivo H");
+      await BarberoModel.updateOne({ _id: barbero._id }, { activo: false });
+      await crearHorarioGlobal("09:00");
+
+      await AgendaGenerator.extenderHorizonte(enDias(3));
+
+      expect(await AgendaModel.countDocuments({ barbero: barbero._id })).toBe(0);
+    });
+  });
+
   describe("el bug de la regeneración silenciosa", () => {
     it("crear un horario del local SÍ genera turnos (antes daba 401 y no hacía nada)", async () => {
       await crearBarbero("Beneficiado");

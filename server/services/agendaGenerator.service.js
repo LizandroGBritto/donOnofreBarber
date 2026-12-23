@@ -461,6 +461,72 @@ class AgendaGeneratorService {
   }
 
   /**
+   * Corre la agenda hacia adelante: deja a cada barbero activo con turnos
+   * hasta `hasta` (3 meses por defecto). La llaman el cron diario y el
+   * arranque del server.
+   *
+   * Antes no había nada que lo hiciera: los turnos se generaban 3 meses
+   * adelante solo al editar horarios o barberos, y si nadie tocaba nada la
+   * agenda se terminaba ("no tiene horarios cargados en las próximas semanas").
+   *
+   * Solo genera los días POSTERIORES al último turno que el barbero ya tiene:
+   * los días ya generados no se tocan, así un turno libre que alguien borró a
+   * mano no vuelve a aparecer.
+   */
+  async extenderHorizonte(hasta = null) {
+    const hoy = ParaguayDateUtil.now().startOf("day");
+    const fin = hasta
+      ? ParaguayDateUtil.toParaguayTime(hasta).endOf("day")
+      : ParaguayDateUtil.now().add(3, "months").endOf("day");
+
+    const barberos = await BarberoModel.find({
+      activo: true,
+      incluirEnAgenda: true,
+    })
+      .select("_id nombre")
+      .lean();
+    if (!barberos.length) return { turnosCreados: 0, barberos: [] };
+
+    const ultimos = await Agenda.aggregate([
+      {
+        $match: {
+          barbero: { $in: barberos.map((b) => b._id) },
+          fecha: { $gte: hoy.toDate() },
+        },
+      },
+      { $group: { _id: "$barbero", ultima: { $max: "$fecha" } } },
+    ]);
+    const ultimaDe = new Map(ultimos.map((u) => [String(u._id), u.ultima]));
+
+    let turnosCreados = 0;
+    const detalle = [];
+    for (const barbero of barberos) {
+      const ultima = ultimaDe.get(String(barbero._id));
+      const desde = ultima
+        ? ParaguayDateUtil.toParaguayTime(ultima).add(1, "day").startOf("day")
+        : hoy.clone();
+
+      let creados = 0;
+      const fecha = desde.clone();
+      while (fecha.isSameOrBefore(fin, "day")) {
+        const resultado = await this.generarTurnosPorFecha(fecha.toDate(), {
+          soloBarberoId: barbero._id,
+        });
+        creados += resultado.turnosCreados;
+        fecha.add(1, "day");
+      }
+      turnosCreados += creados;
+      detalle.push({ barbero: barbero.nombre, turnosCreados: creados });
+    }
+
+    return {
+      turnosCreados,
+      hasta: fin.format("YYYY-MM-DD"),
+      barberos: detalle,
+    };
+  }
+
+  /**
    * Regenerar agenda completa eliminando turnos disponibles y recreándolos
    */
   async regenerarAgendaCompleta(fechaInicio, fechaFin) {
