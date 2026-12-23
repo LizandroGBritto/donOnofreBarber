@@ -203,6 +203,9 @@ porque Vite se queda sin memoria en la VPS. En el server se instala con
 Nginx sirve `index.html` con `Cache-Control: no-cache` (`location = /index.html`, que repite
 los encabezados de seguridad del `server`: un `add_header` en una `location` anula los
 heredados). Sin eso, después de un despliegue el navegador seguía con el JS viejo.
+**Al cambiar el `dist`, copiar los assets del anterior** (`cp -an client/dist.viejoN/assets/.
+client/dist/assets/`): un navegador con un `index.html` viejo en caché pide JS que ya no
+existe, Nginx le responde el `index.html` y la página queda en blanco.
 
 ## Tests
 

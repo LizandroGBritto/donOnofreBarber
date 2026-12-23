@@ -4,6 +4,32 @@ Registro histórico de auditorías, decisiones técnicas e incidentes del proyec
 
 ---
 
+## 2026-12-23 — Botón de Google sin rectángulo blanco; assets viejos conservados
+
+**Commit:** `5ef4a56`, solo CSS del cliente. El contenedor del botón de Google heredaba
+`color-scheme: dark` de la landing y Chrome pintaba opaco (blanco) el iframe claro del botón
+personalizado «Continuar como…». Con `color-scheme: light` en `.google` el iframe queda
+transparente. Reproducido en local con un iframe claro de prueba (en `localhost` Google no
+personaliza el botón) y verificado en producción con el botón real.
+
+**Despliegue:** `dist` anterior → `/root/dist-predeploy-2026-12-23T15-56-57` y
+`client/dist.viejo16`.
+
+**Caché vieja del HTML (hallazgo):** un Chrome que entró escribiendo la URL antes de que Nginx
+mandara `no-cache` (hasta la madrugada del 23) guardó el `index.html` del 17 de noviembre
+(`dist.viejo12`) con frescura heurística. Esa entrada es aparte de la de los pedidos del mismo
+sitio: ni `location.reload()` ni Ctrl+Shift+R la reemplazan, y la página vieja se sigue
+abriendo al escribir la URL hasta que vence (días) o se borra la caché. No se puede forzar
+desde el servidor.
+
+El riesgo real era otro: esa página vieja pide `assets/index-DA_5Q2Gn.js`, que ya no estaba
+en el `dist`, y Nginx responde `index.html` para lo que no existe → página en blanco si el JS
+tampoco estaba en caché. Se copiaron a `client/dist/assets/` los assets de `dist.viejo12` a
+`dist.viejo16` (`cp -an`, llevan hash y no se pisan): de 23 a 67 archivos, `dist` en 9,9 MB.
+Verificado: el JS viejo y el nuevo responden 200 `application/javascript`.
+
+---
+
 ## 2026-12-23 — Tarjeta: ícono de perfil, aviso para crear cuenta y la tijera como sello
 
 **Commit:** `8fd2029`, solo cliente (ningún archivo de `server/`: sin `npm ci` ni restart). 271
