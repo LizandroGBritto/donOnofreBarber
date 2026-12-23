@@ -4,6 +4,35 @@ Registro histórico de auditorías, decisiones técnicas e incidentes del proyec
 
 ---
 
+## 2026-12-23 — Tarjeta: ícono de perfil, aviso para crear cuenta y la tijera como sello
+
+**Commit:** `8fd2029`, solo cliente (ningún archivo de `server/`: sin `npm ci` ni restart). 271
+tests del cliente en verde, lint de `src/landing` limpio.
+
+- El acceso del encabezado es un ícono de persona (`IconoPersona`); con sesión se pinta de
+  naranja y el `aria-label` dice los sellos.
+- `cuenta/AvisoCuenta.jsx`: aviso no modal en la esquina, a los 6 s, solo sin sesión y en el
+  paso 1 de la reserva sin ticket; cerrado no vuelve por 14 días (`localStorage`,
+  `invitacionCuenta:descartada`). Reglas en `dominio/invitacionCuenta.js`.
+- Botón de Google con `theme: "outline"` (antes `filled_black`).
+- Los sellos son la tijera del banner, recortada de `assets/escenario/mascota.webp` por color
+  (la pieza gris conectada más su contorno oscuro) a `assets/tarjeta/tijera.webp` (21 KB).
+
+**Despliegue:** `dist` anterior → `/root/dist-predeploy-2026-12-23T15-22-17` y
+`client/dist.viejo15`; `git pull --ff-only` y `chown`. Verificado: `/`, `/mi-tarjeta` y
+`/privacidad` → 200, el HTML apunta al `index` nuevo, la tijera se sirve como `image/webp`.
+En el navegador aparecen el ícono y el aviso, y el botón de Google sale claro y ya ofrece
+«Continuar como…» (el origen está autorizado).
+
+**Ojo con la caché vieja:** un Chrome que había guardado el `index.html` **antes** de que Nginx
+mandara `no-cache` siguió mostrando un build de noviembre hasta recargar. Los navegadores en
+esa situación se actualizan solos cuando vence su caché heurística o al recargar; no se puede
+forzar desde el servidor.
+
+**Rollback:** restaurar `client/dist.viejo15` sobre `client/dist`.
+
+---
+
 ## 2026-12-23 — Tarjeta de sellos desplegada (cuentas de cliente, sellado y corte gratis)
 
 **Commits desplegados:** `0793dca` (cuentas), `c13146c` (tarjeta y sellado), `5bf5f5c`
