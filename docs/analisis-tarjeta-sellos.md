@@ -25,7 +25,7 @@ al terminar la reserva, contando los beneficios.
 | Turno de corte gratis | **No** suma sello. |
 | Vencimiento del premio | El corte gratis vence a los 90 días de completar la tarjeta. |
 | Canje con otro servicio | Si reserva un combo con la tarjeta completa, se descuenta el precio del corte. |
-| Google Cloud | El OAuth Client ID lo crea Lizandro. |
+| Google Cloud | OAuth Client ID creado el 2026-12-23 (Aplicación web; orígenes `https://alonzostyle.com` y `http://localhost:5173`). Cargado en los `.env` locales y en `client/.env.production`; **falta en el `server/.env` de producción**, que se carga al desplegar la tarjeta. El secreto no se usa. |
 
 ## Datos de producción que condicionan el diseño
 
