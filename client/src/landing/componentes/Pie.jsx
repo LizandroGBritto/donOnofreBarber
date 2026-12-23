@@ -6,6 +6,11 @@ const Pie = () => (
   <footer className={estilos.pie}>
     <p>Alonzo Style. Tu estilo, nuestra pasión.</p>
     <p>
+      <Link className={estilos.equipo} to="/privacidad">
+        Política de privacidad
+      </Link>
+    </p>
+    <p>
       <Link className={estilos.equipo} to="/admin">
         Acceso del equipo
       </Link>

@@ -1,0 +1,28 @@
+.pagina {
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--f-body);
+}
+
+.texto {
+  max-width: 720px;
+  padding-top: 32px;
+  padding-bottom: 80px;
+  line-height: 1.6;
+}
+
+.texto h2 {
+  margin-top: 32px;
+}
+
+.texto ul {
+  list-style: disc;
+  padding-left: 1.2em;
+  display: grid;
+  gap: 6px;
+}
+
+.texto strong {
+  color: var(--text);
+}

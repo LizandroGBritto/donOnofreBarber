@@ -12,6 +12,7 @@ const Login = lazy(() => import("./views/Login"));
 // Se llega desde el ticket o el WhatsApp de recordatorio; trae MUI, que la
 // landing no usa.
 const EditarTurno = lazy(() => import("./components/EditarTurno"));
+const Privacidad = lazy(() => import("./landing/Privacidad"));
 
 const getStoredUser = () => {
   try {
@@ -45,6 +46,7 @@ const App = () => {
           <Suspense fallback={<div>Cargando...</div>}>
             <Routes>
               <Route path="/" element={<Landing />} />
+              <Route path="/privacidad" element={<Privacidad />} />
               <Route
                 path="/editar-turno/:turnoId"
                 element={<EditarTurno />}
