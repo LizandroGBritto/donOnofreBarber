@@ -59,6 +59,7 @@ app.use("/api/horarios", require("./routes/horario.route"));
 app.use("/api/barberos", require("./routes/barbero.route"));
 app.use("/api/notifications", require("./routes/notification.route"));
 app.use("/api/whatsapp", require("./routes/whatsapp.route"));
+app.use("/api/clientes", require("./routes/clientes.route"));
 
 // Ruta temporal para migración de documentos con el esquema legacy
 app.use("/api/migracion", require("./routes/migracion.route"));

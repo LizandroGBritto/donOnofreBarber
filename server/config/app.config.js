@@ -38,6 +38,17 @@ const config = {
     sessionExpiry: 250 * 60 * 60 * 1000, // 250 horas (~10,4 días)
   },
 
+  // Cuentas de cliente (tarjeta de sellos). Van aparte de la sesión del panel:
+  // otra cookie, otra colección y un JWT con `tipo: "cliente"`.
+  clientes: {
+    cookie: "clientetoken",
+    // 90 días: el cliente vuelve cada pocas semanas y no debería tener que
+    // volver a entrar cada vez. Cookie y token vencen juntos.
+    sessionExpiry: 90 * 24 * 60 * 60 * 1000,
+    // El Client ID de Google (GOOGLE_CLIENT_ID) lo lee services/google.service.js
+    // al momento de verificar, no acá.
+  },
+
   // VAPID para notificaciones push
   vapid: {
     publicKey: process.env.VAPID_PUBLIC_KEY,

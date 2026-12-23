@@ -24,4 +24,20 @@ const loginLimiter = rateLimit({
   skip: () => process.env.NODE_ENV === "test" && !process.env.TEST_RATE_LIMIT,
 });
 
-module.exports = { loginLimiter };
+// Login, registro y Google de los clientes de la landing. Mismo criterio que
+// loginLimiter: segunda capa detrás de Nginx, que cuenta solo los fallidos.
+// El registro exitoso tampoco gasta cupo, pero sí el que choca con un email
+// ya usado: así no sirve para enumerar cuentas a ritmo de bot.
+const clienteLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  skipSuccessfulRequests: true,
+  message: {
+    message: "Demasiados intentos. Probá de nuevo en unos minutos.",
+  },
+  skip: () => process.env.NODE_ENV === "test" && !process.env.TEST_RATE_LIMIT,
+});
+
+module.exports = { loginLimiter, clienteLimiter };

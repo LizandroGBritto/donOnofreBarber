@@ -1,0 +1,21 @@
+const express = require("express");
+const Clientes = require("../controllers/clientes.controller");
+const { authenticateCliente } = require("../middleware/cliente.middleware");
+const { clienteLimiter } = require("../middleware/rateLimit.middleware");
+
+/**
+ * Cuentas de cliente de la landing (tarjeta de sellos). Sesión propia, con la
+ * cookie `clientetoken`: nada de acá abre el panel, ni la sesión del panel
+ * abre esto.
+ */
+const ClientesRouter = express.Router();
+
+ClientesRouter.post("/registro", clienteLimiter, Clientes.registro);
+ClientesRouter.post("/login", clienteLimiter, Clientes.login);
+ClientesRouter.post("/google", clienteLimiter, Clientes.google);
+ClientesRouter.post("/logout", Clientes.logout);
+
+ClientesRouter.get("/me", authenticateCliente, Clientes.me);
+ClientesRouter.put("/me", authenticateCliente, Clientes.actualizarMe);
+
+module.exports = ClientesRouter;

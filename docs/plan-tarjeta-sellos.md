@@ -11,7 +11,7 @@ con la sesión iniciada sale gratis. Relevamiento y datos de producción en
 
 | Sprint | Estado | Tests |
 |---|---|---|
-| 1 — Cuentas de cliente y sesión | pendiente | — |
+| 1 — Cuentas de cliente y sesión | ✅ hecho, sin desplegar | 24 server |
 | 2 — Tarjeta y sellado | pendiente | — |
 | 3 — Reserva con cuenta y canje automático | pendiente | — |
 | 4 — Landing: invitación, ingreso y `/mi-tarjeta` | pendiente | — |
