@@ -18,6 +18,7 @@ const {
   limpiarCelular,
   nombreValido,
 } = require("../utils/celular");
+const { textoPlano } = require("../utils/sanitizar");
 
 const EMAIL_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // bcrypt solo mira los primeros 72 bytes: más largo daría una falsa sensación
@@ -166,7 +167,9 @@ module.exports = {
         return respuestaDeSesion(req, res, porEmail);
       }
 
-      const nombre = (datos.nombre || datos.email.split("@")[0]).trim().slice(0, 80);
+      // El nombre viene de Google, pero igual es texto de afuera: se limpia.
+      const nombre =
+        textoPlano(datos.nombre, 80) || textoPlano(datos.email.split("@")[0], 80) || "Cliente";
       try {
         const nuevo = await Cliente.create({
           nombre,

@@ -32,6 +32,26 @@ const TarjetaService = require("../services/tarjeta.service");
 // Pone al día la tarjeta del cliente de un turno que se liberó, para que el
 // premio vuelva en el momento. Si falla no importa: la próxima lectura de la
 // tarjeta lo hace igual (tarjeta.service.js valida el canje al leer).
+/**
+ * Lo que el cliente puede seguir cambiando con el link de su turno: un turno
+ * que todavía no pasó, reservado (o pagado), sin sello y que no es el corte
+ * gratis de "dos amigos". Antes no se controlaba: con el link se podía liberar
+ * un turno ya atendido y sellado, y se borraba del historial.
+ * Devuelve el motivo para no dejar, o null.
+ */
+const motivoTurnoCerrado = (turno) => {
+  if (!["reservado", "pagado"].includes(turno.estado)) {
+    return "Este turno ya no se puede cambiar desde el enlace";
+  }
+  if (turno.selladoEn || turno.premio?.origen === "dos_amigos") {
+    return "Este turno ya no se puede cambiar desde el enlace";
+  }
+  if (!Recordatorios.momentoDelTurno(turno).isAfter(ParaguayDateUtil.now())) {
+    return "El turno ya pasó: no se puede cambiar";
+  }
+  return null;
+};
+
 const refrescarTarjeta = async (clienteId) => {
   if (!clienteId) return;
   try {
@@ -1389,14 +1409,29 @@ module.exports = {
         return res.status(404).json({ message: "Turno no encontrado" });
       }
 
-      if (!turno.editToken || turno.editToken !== token) {
+      if (!tokenDeTurnoValido(turno.editToken, token)) {
         return res.status(403).json({ message: "Token de edición inválido" });
       }
+
+      const cerrado = motivoTurnoCerrado(turno);
+      if (cerrado) return res.status(409).json({ message: cerrado });
 
       if (!nombreCliente || !numeroCliente) {
         return res.status(400).json({
           message: "Nombre y número de teléfono son requeridos",
         });
+      }
+      // Las mismas reglas que al reservar (utils/celular.js).
+      if (!celularValido(numeroCliente)) {
+        return res.status(400).json({ message: "El número de celular no es válido" });
+      }
+      if (!nombreValido(nombreCliente)) {
+        return res.status(400).json({
+          message: "El nombre tiene que tener solo letras, entre 3 y 60",
+        });
+      }
+      if (!Array.isArray(servicios) || servicios.length === 0 || servicios.length > 10) {
+        return res.status(400).json({ message: "Elegí al menos un servicio" });
       }
 
       // Los servicios se resuelven contra la base, nunca desde el cliente. Y
@@ -1417,8 +1452,8 @@ module.exports = {
         throw error;
       }
 
-      turno.nombreCliente = nombreCliente;
-      turno.numeroCliente = numeroCliente;
+      turno.nombreCliente = String(nombreCliente).trim();
+      turno.numeroCliente = limpiarCelular(numeroCliente);
       turno.servicios = resuelto.servicios;
 
       // Corte gratis: si con los servicios nuevos sigue habiendo corte, se
@@ -1445,9 +1480,12 @@ module.exports = {
       if (premioSoltado) await refrescarTarjeta(turno.cliente);
       await turno.populate("barbero", "nombre foto");
 
+      // Como en GET /:id: el cliente ya tiene su token, no se devuelve.
+      // eslint-disable-next-line no-unused-vars
+      const { editToken, __v, ...visible } = turno.toObject();
       res.status(200).json({
         message: "Turno actualizado exitosamente",
-        agenda: turno,
+        agenda: visible,
       });
     } catch (error) {
       console.error("Error al editar turno público:", error);
@@ -1479,7 +1517,7 @@ module.exports = {
       if (!turno) {
         return res.status(404).json({ message: "Turno no encontrado" });
       }
-      if (!turno.editToken || turno.editToken !== token) {
+      if (!tokenDeTurnoValido(turno.editToken, token)) {
         return res.status(403).json({ message: "Token de edición inválido" });
       }
       if (!Recordatorios.ESTADOS_ABIERTOS.includes(turno.estado)) {
@@ -1557,9 +1595,12 @@ module.exports = {
         return res.status(404).json({ message: "Turno no encontrado" });
       }
 
-      if (!turno.editToken || turno.editToken !== token) {
+      if (!tokenDeTurnoValido(turno.editToken, token)) {
         return res.status(403).json({ message: "Token de edición inválido" });
       }
+
+      const cerrado = motivoTurnoCerrado(turno);
+      if (cerrado) return res.status(409).json({ message: cerrado });
 
       turno.estado = "disponible";
       turno.nombreCliente = "";

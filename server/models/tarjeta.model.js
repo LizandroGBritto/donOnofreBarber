@@ -15,16 +15,28 @@ const mongoose = require("mongoose");
  * `activa` es true en abierta y completa: el índice único sobre `cliente` con
  * ese filtro garantiza una sola tarjeta en juego por cliente (sin depender de
  * `$in` en filtros parciales, que las versiones viejas de MongoDB no aceptan).
+ *
+ * `arrastre`: sellos ganados que no entraron (la promo de amigo con 4 sellos,
+ * o una visita con la tarjeta ya completa). Pasan a la tarjeta siguiente
+ * cuando se abre.
+ *
+ * Concurrencia: toda escritura incrementa `__v` y las que reescriben los
+ * arreglos van condicionadas al `__v` que se leyó (ver tarjeta.service.js).
  */
-const SelloSchema = new mongoose.Schema(
-  {
-    turno: { type: mongoose.Schema.Types.ObjectId, ref: "Agenda", required: true },
-    barbero: { type: mongoose.Schema.Types.ObjectId, ref: "Barbero", default: null },
-    fecha: { type: Date, required: true },
-    otorgadoPor: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+const SelloSchema = new mongoose.Schema({
+  // turno: la visita que lo dio (sello normal o promo de amigo). Los sellos
+  // manuales no tienen turno.
+  origen: {
+    type: String,
+    enum: ["turno", "promo_amigo", "manual"],
+    default: "turno",
   },
-  { _id: false }
-);
+  turno: { type: mongoose.Schema.Types.ObjectId, ref: "Agenda", default: null },
+  barbero: { type: mongoose.Schema.Types.ObjectId, ref: "Barbero", default: null },
+  fecha: { type: Date, required: true },
+  otorgadoPor: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+  nota: { type: String, default: "", maxlength: 120 },
+});
 
 const TarjetaSchema = new mongoose.Schema(
   {
@@ -41,6 +53,7 @@ const TarjetaSchema = new mongoose.Schema(
     },
     activa: { type: Boolean, default: true },
     sellos: { type: [SelloSchema], default: [] },
+    arrastre: { type: [SelloSchema], default: [] },
     completadaEn: { type: Date, default: null },
     canjeTurno: { type: mongoose.Schema.Types.ObjectId, ref: "Agenda", default: null },
     canjeadaEn: { type: Date, default: null },
@@ -54,15 +67,11 @@ TarjetaSchema.index(
   { unique: true, name: "una_tarjeta_activa", partialFilterExpression: { activa: true } }
 );
 
-// Un turno da un solo sello, en cualquier tarjeta. El filtro deja afuera las
-// tarjetas sin sellos: sin él, todas las vacías chocarían entre sí.
-TarjetaSchema.index(
-  { "sellos.turno": 1 },
-  {
-    unique: true,
-    name: "un_sello_por_turno",
-    partialFilterExpression: { "sellos.turno": { $exists: true } },
-  }
-);
+// Ya NO hay índice único sobre `sellos.turno` ("un_sello_por_turno"). Con
+// sellos sin turno (manuales), el índice multikey indexa null por cada uno y
+// la segunda tarjeta con un sello manual chocaba. Un turno sella una sola vez
+// por el reclamo condicionado de `Agenda.selladoEn`. En una base vieja se saca
+// con `node scripts/quitarIndiceSelloPorTurno.js` (sin índice nuevo sobre la
+// misma clave: chocaría con el viejo hasta que se saque).
 
 module.exports = mongoose.model("Tarjeta", TarjetaSchema);

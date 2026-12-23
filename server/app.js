@@ -28,8 +28,14 @@ app.use(cors(corsOptions));
 // Maneja solicitudes preflight para todos los endpoints
 app.options("*", cors(corsOptions));
 
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+// Límite explícito (el default de Express ya es 100 KB): ningún formulario
+// del sitio manda más; las fotos van por multer, aparte.
+app.use(express.json({ limit: "100kb" }));
+app.use(express.urlencoded({ extended: true, limit: "100kb" }));
+
+// Ninguna clave con `$` o con punto llega a los controllers: un
+// `{ "email": { "$ne": null } }` no se convierte en operador de MongoDB.
+app.use(require("./middleware/sanitizar.middleware"));
 
 // Servir archivos estáticos (uploads). Los nombres de archivo son únicos
 // por subida (timestamp + random en generateUniqueFilename), nunca se
@@ -60,6 +66,7 @@ app.use("/api/barberos", require("./routes/barbero.route"));
 app.use("/api/notifications", require("./routes/notification.route"));
 app.use("/api/whatsapp", require("./routes/whatsapp.route"));
 app.use("/api/clientes", require("./routes/clientes.route"));
+app.use("/api/programa-tarjeta", require("./routes/programaTarjeta.route"));
 
 // Ruta temporal para migración de documentos con el esquema legacy
 app.use("/api/migracion", require("./routes/migracion.route"));

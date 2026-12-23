@@ -64,10 +64,19 @@ const AgendaSchema = new mongoose.Schema(
       index: true,
     },
 
-    // Turno del corte gratis de una tarjeta completa. `descuento` es el precio
-    // del corte de premio con este barbero al momento de reservar. Un turno con
-    // premio no suma sello.
+    // Turno del corte gratis. `descuento` es el precio del corte de premio con
+    // este barbero. Un turno con premio no suma sello.
+    //   origen "tarjeta"    → el premio de una tarjeta completa (`tarjeta`),
+    //                         aplicado al reservar. Los turnos de antes de este
+    //                         campo no lo tienen y son de este tipo.
+    //   origen "dos_amigos" → la promo "vino con dos amigos", aplicada desde el
+    //                         panel a esa misma visita; `tarjeta` queda en null.
     premio: {
+      origen: {
+        type: String,
+        enum: ["tarjeta", "dos_amigos", null],
+        default: null,
+      },
       tarjeta: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "Tarjeta",

@@ -41,6 +41,18 @@ const ClienteSchema = new mongoose.Schema(
       type: String,
       default: "",
     },
+    // Tarjeta suspendida por el admin desde que fecha. Mientras dure, la
+    // tarjeta queda congelada (nada vence, no suma ni canjea); al reactivarla
+    // los vencimientos se corren lo que duró (tarjeta.service.js).
+    tarjetaSuspendidaEn: {
+      type: Date,
+      default: null,
+    },
+    // Reclamo de la reactivación en curso (evita correr las fechas dos veces).
+    tarjetaReactivandoEn: {
+      type: Date,
+      default: null,
+    },
   },
   { timestamps: true }
 );

@@ -132,7 +132,7 @@ describe("tarjeta de sellos", () => {
       expect(await Tarjeta.countDocuments({ "sellos.0": { $exists: true } })).toBe(0);
     });
 
-    it("el quinto sello completa la tarjeta y el sexto no entra", async () => {
+    it("el quinto sello completa la tarjeta y el sexto queda en espera para la próxima", async () => {
       const { barbero, cliente, cookie } = await armar();
       let ultima;
       for (let i = 0; i < 5; i++) {
@@ -142,11 +142,14 @@ describe("tarjeta de sellos", () => {
       expect(ultima.body.tarjeta.estado).toBe("completa");
       expect(ultima.body.tarjeta.premio).toMatchObject({ reservado: false });
 
+      // Antes daba 409 y la visita se perdía: ahora el sello pasa a la próxima.
       const sexto = await sellar(await crearTurno({ barbero, cliente }), cookie);
-      expect(sexto.status).toBe(409);
+      expect(sexto.status).toBe(200);
+      expect(sexto.body.tarjeta).toMatchObject({ estado: "completa", enEspera: 1 });
+      expect(sexto.body.tarjeta.sellos).toHaveLength(5);
     });
 
-    it("con 4 sellos, dos turnos sellados a la vez no dejan 6", async () => {
+    it("con 4 sellos, dos turnos sellados a la vez dejan 5 y 1 en espera", async () => {
       const { barbero, cliente, cookie } = await armar();
       for (let i = 0; i < 4; i++) await sellar(await crearTurno({ barbero, cliente }), cookie);
 
@@ -155,6 +158,7 @@ describe("tarjeta de sellos", () => {
 
       const tarjeta = await Tarjeta.findOne({ cliente: cliente._id, activa: true });
       expect(tarjeta.sellos).toHaveLength(5);
+      expect(tarjeta.arrastre).toHaveLength(1);
       expect(tarjeta.estado).toBe("completa");
     });
   });

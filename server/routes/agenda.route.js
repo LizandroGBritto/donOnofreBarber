@@ -1,4 +1,5 @@
 const express = require("express");
+const { reservaLimiter, tokenTurnoLimiter } = require("../middleware/rateLimit.middleware");
 const {
   authenticate,
   requireAdmin,
@@ -106,6 +107,7 @@ AgendaRouter.post(
 // siempre.
 AgendaRouter.post(
   "/reservar-con-barbero",
+  reservaLimiter,
   clienteOpcional,
   AgendaController.reservarTurnoConBarbero
 );
@@ -115,15 +117,18 @@ AgendaRouter.post(
 // turno desde el link que recibió por WhatsApp.
 AgendaRouter.put(
   "/editar-mi-turno/:id",
+  tokenTurnoLimiter,
   AgendaController.editarMiTurno
 );
 AgendaRouter.post(
   "/liberar-mi-turno/:id",
+  tokenTurnoLimiter,
   AgendaController.liberarMiTurno
 );
 // El cliente pide un aviso push antes de su turno (mismo token).
 AgendaRouter.post(
   "/:id/recordatorio-push",
+  tokenTurnoLimiter,
   AgendaController.registrarRecordatorioPush
 );
 
@@ -147,12 +152,22 @@ const sesionOTokenDeTurno = (req, res, next) => {
 };
 AgendaRouter.get("/:id", sesionOTokenDeTurno, AgendaController.getOneAgenda);
 
-// Tarjeta de sellos: el barbero del turno (o el admin) le pone el sello.
+// Tarjeta de sellos, desde el panel: el barbero del turno (o el admin) le pone
+// el sello (o el de la promo "trajo un amigo"), aplica el corte gratis de
+// "vino con dos amigos" o le asocia la cuenta del cliente.
+const TarjetaController = require("../controllers/tarjeta.controller");
+AgendaRouter.post("/:id/sello", authenticate, requireTurnoPropio, TarjetaController.sellarTurno);
 AgendaRouter.post(
-  "/:id/sello",
+  "/:id/corte-dos-amigos",
   authenticate,
   requireTurnoPropio,
-  require("../controllers/tarjeta.controller").sellarTurno
+  TarjetaController.corteDosAmigos
+);
+AgendaRouter.post(
+  "/:id/asociar-cliente",
+  authenticate,
+  requireTurnoPropio,
+  TarjetaController.asociarCliente
 );
 
 // Crear turnos sueltos es tarea de scheduling: los genera el generador a

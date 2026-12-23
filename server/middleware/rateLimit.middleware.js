@@ -40,4 +40,30 @@ const clienteLimiter = rateLimit({
   skip: () => process.env.NODE_ENV === "test" && !process.env.TEST_RATE_LIMIT,
 });
 
-module.exports = { loginLimiter, clienteLimiter };
+// Reserva pública: cuenta todos los pedidos, no solo los fallidos. Una familia
+// reserva tres o cuatro turnos; un bot que llena la agenda, cientos. Quince
+// por IP cada 15 minutos alcanza para lo primero y corta lo segundo.
+const reservaLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 15,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: {
+    message: "Hiciste muchas reservas seguidas. Esperá unos minutos o escribinos por WhatsApp.",
+  },
+  skip: () => process.env.NODE_ENV === "test" && !process.env.TEST_RATE_LIMIT,
+});
+
+// El link del turno (editar, liberar, aviso push) va con el editToken: cuenta
+// solo los fallidos, para que nadie pruebe tokens a ritmo de bot.
+const tokenTurnoLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  skipSuccessfulRequests: true,
+  message: { message: "Demasiados intentos. Probá de nuevo en unos minutos." },
+  skip: () => process.env.NODE_ENV === "test" && !process.env.TEST_RATE_LIMIT,
+});
+
+module.exports = { loginLimiter, clienteLimiter, reservaLimiter, tokenTurnoLimiter };
