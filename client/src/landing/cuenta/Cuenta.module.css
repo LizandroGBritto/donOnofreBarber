@@ -33,10 +33,15 @@
   box-shadow: inset 0 0 0 2px var(--line);
 }
 
+/* El botón de Google es un iframe con una página clara. Si el contenedor hereda
+   el `color-scheme: dark` de la landing, Chrome pinta el iframe con fondo
+   opaco blanco (el rectángulo alrededor del botón personalizado «Continuar
+   como…»). Con el mismo esquema que el iframe, su fondo queda transparente. */
 .google {
   display: grid;
   justify-items: center;
   min-height: 44px;
+  color-scheme: light;
 }
 
 .separador {
