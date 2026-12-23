@@ -1,6 +1,8 @@
 const mongoose = require("mongoose");
 const Tarjeta = require("../models/tarjeta.model");
 const AgendaModel = require("../models/agenda.model");
+const ServicioModel = require("../models/servicio.model");
+const PreciosService = require("./precios.service");
 const ParaguayDateUtil = require("../utils/paraguayDate");
 const { momentoDelTurno } = require("./recordatorios.service");
 
@@ -229,7 +231,68 @@ const sellar = async (turnoId, usuario, ahora = ParaguayDateUtil.now()) => {
   return resumen(alDia || sellada);
 };
 
+/**
+ * Si esta reserva lleva el corte gratis: la tarjeta tiene que estar completa y
+ * sin otro canje pendiente, y la reserva traer un servicio que incluya corte.
+ * Devuelve `{ tarjetaId, descuento }` o null. No reserva nada: eso lo hace
+ * `reservarPremio` una vez reclamado el turno.
+ *
+ * El descuento es el precio del corte de premio con ESTE barbero, sin pasar
+ * el total de la reserva.
+ */
+const planDePremio = async (
+  clienteId,
+  barberoId,
+  serviciosResueltos,
+  costoServicios,
+  ahora = ParaguayDateUtil.now()
+) => {
+  const tarjeta = await tarjetaActiva(clienteId, ahora);
+  if (tarjeta.estado !== "completa" || tarjeta.canjeTurno) return null;
+
+  const ids = serviciosResueltos.map((s) => s.servicioId);
+  const traeCorte = await ServicioModel.exists({
+    _id: { $in: ids },
+    $or: [{ incluyeCorte: true }, { esCortePremio: true }],
+  });
+  if (!traeCorte) return null;
+
+  const corte = await ServicioModel.findOne({ esCortePremio: true }).lean();
+  if (!corte) return null;
+
+  const precio = await PreciosService.precioParaBarbero(barberoId, corte);
+  const descuento = Math.max(0, Math.min(precio, costoServicios));
+  if (descuento === 0) return null;
+  return { tarjetaId: tarjeta._id, descuento };
+};
+
+/**
+ * Ata el premio de la tarjeta a un turno ya reclamado. Condicionado a que siga
+ * completa y sin canje: si dos reservas lo intentan a la vez, solo una gana.
+ */
+const reservarPremio = async (tarjetaId, turnoId) => {
+  const resultado = await Tarjeta.updateOne(
+    { _id: tarjetaId, estado: "completa", activa: true, canjeTurno: null },
+    { $set: { canjeTurno: turnoId } }
+  );
+  return resultado.modifiedCount === 1;
+};
+
+/**
+ * Datos del premio que se guardan en el turno. Sin plan, los vacía: la
+ * reserva siempre los fija, así un turno reusado no hereda el premio de otro.
+ */
+const camposDePremio = (plan) => ({
+  premio: plan
+    ? { tarjeta: plan.tarjetaId, descuento: plan.descuento }
+    : { tarjeta: null, descuento: 0 },
+  descuento: plan ? plan.descuento : 0,
+});
+
 module.exports = {
+  planDePremio,
+  reservarPremio,
+  camposDePremio,
   SELLOS_PARA_PREMIO,
   VIGENCIA_DIAS,
   ErrorTarjeta,

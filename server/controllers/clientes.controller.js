@@ -1,5 +1,8 @@
 const bcrypt = require("bcryptjs");
+const mongoose = require("mongoose");
 const Cliente = require("../models/cliente.model");
+const AgendaModel = require("../models/agenda.model");
+const { tokenDeTurnoValido } = require("../utils/tokenTurno");
 const TarjetaService = require("../services/tarjeta.service");
 const {
   abrirSesionCliente,
@@ -40,13 +43,31 @@ const passwordValida = (valor) =>
 const esDuplicado = (error) => error?.code === 11000;
 
 /**
- * Hook para lo que se hace al entrar o registrarse además de abrir la sesión
- * (en el Sprint 3: vincular el turno recién reservado). Devuelve el cuerpo de
- * la respuesta.
+ * Ata a la cuenta el turno que se acaba de reservar desde este dispositivo.
+ * La prueba es el editToken que guardó al reservar: sin él, o si el turno ya
+ * es de otra cuenta o está libre, no se vincula. Los turnos viejos no se
+ * vinculan nunca por celular ni por email, a propósito.
  */
+const vincularTurno = async (cliente, { turnoId, editToken } = {}) => {
+  if (!mongoose.isValidObjectId(turnoId) || typeof editToken !== "string") return false;
+  const turno = await AgendaModel.findById(turnoId).select("editToken cliente estado").lean();
+  if (!turno || turno.cliente || turno.estado === "disponible") return false;
+  if (!tokenDeTurnoValido(turno.editToken, editToken)) return false;
+
+  const resultado = await AgendaModel.updateOne(
+    { _id: turno._id, cliente: null, editToken: turno.editToken },
+    { $set: { cliente: cliente._id } }
+  );
+  return resultado.modifiedCount === 1;
+};
+
+/** Abre la sesión y, si vino `turno`, lo vincula. */
 const respuestaDeSesion = async (req, res, cliente, status = 200) => {
+  const turnoVinculado = req.body?.turno
+    ? await vincularTurno(cliente, req.body.turno)
+    : false;
   abrirSesionCliente(res, cliente);
-  return res.status(status).json({ cliente: cliente.paraCliente() });
+  return res.status(status).json({ cliente: cliente.paraCliente(), turnoVinculado });
 };
 
 module.exports = {
@@ -164,6 +185,23 @@ module.exports = {
     } catch (error) {
       console.error("Error en el ingreso con Google:", error);
       return res.status(500).json({ message: "No se pudo iniciar sesión con Google" });
+    }
+  },
+
+  /** Con la sesión ya abierta: vincular el turno recién reservado. */
+  vincularTurno: async (req, res) => {
+    try {
+      const turnoVinculado = await vincularTurno(req.cliente, req.body || {});
+      if (!turnoVinculado) {
+        return res.status(409).json({ message: "No se pudo sumar ese turno a tu cuenta" });
+      }
+      return res.status(200).json({
+        turnoVinculado,
+        tarjeta: await TarjetaService.estadoDelCliente(req.cliente._id),
+      });
+    } catch (error) {
+      console.error("Error vinculando el turno:", error);
+      return res.status(500).json({ message: "No se pudo sumar el turno" });
     }
   },
 

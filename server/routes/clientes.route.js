@@ -17,5 +17,6 @@ ClientesRouter.post("/logout", Clientes.logout);
 
 ClientesRouter.get("/me", authenticateCliente, Clientes.me);
 ClientesRouter.put("/me", authenticateCliente, Clientes.actualizarMe);
+ClientesRouter.post("/me/vincular-turno", authenticateCliente, Clientes.vincularTurno);
 
 module.exports = ClientesRouter;

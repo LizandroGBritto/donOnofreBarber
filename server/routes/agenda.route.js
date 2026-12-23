@@ -4,6 +4,7 @@ const {
   requireAdmin,
 } = require("../middleware/auth.middleware");
 const { requireTurnoPropio } = require("../middleware/turnoPropio.middleware");
+const { clienteOpcional } = require("../middleware/cliente.middleware");
 
 const AgendaController = require("../controllers/agenda.controller");
 const AgendaRouter = express.Router();
@@ -100,8 +101,12 @@ AgendaRouter.post(
 );
 
 // Ruta para reservar con barbero específico
+// Pública. Con sesión de cliente (cookie clientetoken) el turno queda a su
+// nombre y puede llevar el corte gratis de la tarjeta; sin sesión, igual que
+// siempre.
 AgendaRouter.post(
   "/reservar-con-barbero",
+  clienteOpcional,
   AgendaController.reservarTurnoConBarbero
 );
 

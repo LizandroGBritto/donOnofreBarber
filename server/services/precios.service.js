@@ -343,7 +343,22 @@ async function limpiarOverridesDeServicio(servicioId) {
   return resultado.deletedCount;
 }
 
+/**
+ * Precio de un servicio con un barbero: su override si lo tiene, si no el del
+ * catálogo. Lo usa el corte gratis de la tarjeta de sellos: si el barbero no
+ * ofrece el corte (override inactivo) igual vale el precio del catálogo,
+ * porque la reserva puede traer un combo que lo incluye.
+ */
+async function precioParaBarbero(barberoId, servicio) {
+  const override = await PrecioBarberoModel.findOne({
+    barbero: barberoId,
+    servicio: servicio._id,
+  }).lean();
+  return override && override.activo ? override.precio : servicio.precio;
+}
+
 module.exports = {
+  precioParaBarbero,
   DURACION_POR_DEFECTO_MIN,
   ErrorServicioInvalido,
   listarServiciosDeBarbero,

@@ -104,6 +104,7 @@ const servicioController = {
       };
 
       const nuevoServicio = await ServicioModel.create(servicioData);
+      await dejarUnSoloCortePremio(nuevoServicio);
       res.status(201).json({
         message: "Servicio creado exitosamente",
         servicio: nuevoServicio,
@@ -157,6 +158,7 @@ const servicioController = {
       if (!servicioActualizado) {
         return res.status(404).json({ message: "Servicio no encontrado" });
       }
+      await dejarUnSoloCortePremio(servicioActualizado);
 
       res.status(200).json({
         message: "Servicio actualizado exitosamente",
@@ -274,6 +276,20 @@ const servicioController = {
 };
 
 // Exportar el controlador y la configuración de multer
+// Tarjeta de sellos: un solo servicio es "el corte" del premio. Si se marca
+// uno, se desmarcan los demás. El corte de premio siempre incluye corte.
+const dejarUnSoloCortePremio = async (servicio) => {
+  if (!servicio?.esCortePremio) return;
+  await ServicioModel.updateMany(
+    { _id: { $ne: servicio._id }, esCortePremio: true },
+    { $set: { esCortePremio: false } }
+  );
+  if (!servicio.incluyeCorte) {
+    servicio.incluyeCorte = true;
+    await ServicioModel.updateOne({ _id: servicio._id }, { $set: { incluyeCorte: true } });
+  }
+};
+
 module.exports = {
   ...servicioController,
   uploadImages: upload.array("imagenes", 5), // Máximo 5 imágenes

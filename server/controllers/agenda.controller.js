@@ -26,12 +26,19 @@ const esTurnoDuplicado = (error) => error?.code === 11000;
 const MENSAJE_TURNO_DUPLICADO =
   "Ese barbero ya tiene un turno ese día a esa hora";
 
-// Compara el editToken guardado con el que trae el pedido, en tiempo
-// constante. Sin token guardado (turno libre o viejo) nunca es válido.
-const tokenDeTurnoValido = (guardado, recibido) => {
-  if (typeof guardado !== "string" || typeof recibido !== "string") return false;
-  if (!guardado || guardado.length !== recibido.length) return false;
-  return crypto.timingSafeEqual(Buffer.from(guardado), Buffer.from(recibido));
+const { tokenDeTurnoValido } = require("../utils/tokenTurno");
+const TarjetaService = require("../services/tarjeta.service");
+
+// Pone al día la tarjeta del cliente de un turno que se liberó, para que el
+// premio vuelva en el momento. Si falla no importa: la próxima lectura de la
+// tarjeta lo hace igual (tarjeta.service.js valida el canje al leer).
+const refrescarTarjeta = async (clienteId) => {
+  if (!clienteId) return;
+  try {
+    await TarjetaService.tarjetaActiva(clienteId);
+  } catch (error) {
+    console.error("No se pudo poner al día la tarjeta:", error);
+  }
 };
 
 module.exports = {
@@ -827,8 +834,11 @@ module.exports = {
           );
           datosPermitidos.servicios = resuelto.servicios;
           datosPermitidos.costoServicios = resuelto.costoTotal;
+          // Sin descuento en el pedido se conserva el que tenía (por ejemplo,
+          // el del corte gratis de la tarjeta).
           datosPermitidos.costoTotal =
-            resuelto.costoTotal - (datosPermitidos.descuento || 0);
+            resuelto.costoTotal -
+            (datosPermitidos.descuento ?? turnoAnterior.descuento ?? 0);
         } catch (error) {
           if (error.name === "ErrorServicioInvalido") {
             return res
@@ -839,6 +849,15 @@ module.exports = {
         }
       }
       delete datosPermitidos.servicioIds;
+
+      // Liberado desde el panel: deja de ser de la cuenta de cliente y pierde
+      // el corte gratis, que vuelve a la tarjeta.
+      if (req.body.estado === "disponible") {
+        Object.assign(datosPermitidos, {
+          cliente: null,
+          ...TarjetaService.camposDePremio(null),
+        });
+      }
 
       const updatedAgenda = await AgendaModel.findOneAndUpdate(
         { _id: req.params.id },
@@ -877,6 +896,8 @@ module.exports = {
           );
         }
       }
+
+      if (fueLibrado) await refrescarTarjeta(turnoAnterior.cliente);
 
       res.status(200).json({ agenda: updatedAgenda });
     } catch (err) {
@@ -1200,6 +1221,20 @@ module.exports = {
         throw error;
       }
 
+      // Tarjeta de sellos: con sesión de cliente el turno queda a su nombre y,
+      // si la tarjeta está completa y la reserva trae corte, lleva el corte
+      // gratis. `req.cliente` lo pone clienteOpcional desde la cookie; nada del
+      // cuerpo del pedido decide cliente, premio ni descuento.
+      const planPremio = req.cliente
+        ? await TarjetaService.planDePremio(
+            req.cliente._id,
+            barberoId,
+            serviciosResueltos,
+            costoServicios,
+          )
+        : null;
+      const premio = TarjetaService.camposDePremio(planPremio);
+
       const datosReserva = {
         estado: "reservado",
         nombreCliente: String(nombreCliente).trim(),
@@ -1211,7 +1246,9 @@ module.exports = {
         // público sin login (ver /editar-mi-turno/:id y /liberar-mi-turno/:id).
         editToken: crypto.randomBytes(24).toString("hex"),
         costoServicios,
-        costoTotal: costoServicios,
+        costoTotal: costoServicios - premio.descuento,
+        cliente: req.cliente ? req.cliente._id : null,
+        ...premio,
       };
 
       // Intento atómico: reclamar un turno "disponible" ya existente para
@@ -1247,6 +1284,28 @@ module.exports = {
             ? "El barbero ya tiene un turno reservado en este horario"
             : "Ese horario no está en la agenda del barbero",
         });
+      }
+
+      // El turno ya es nuestro: ahora se ata el premio. Si otra reserva se lo
+      // quedó en el medio, este turno vuelve al precio normal.
+      let premioAplicado = false;
+      if (planPremio) {
+        premioAplicado = await TarjetaService.reservarPremio(
+          planPremio.tarjetaId,
+          turnoAEditar._id,
+        );
+        if (!premioAplicado) {
+          turnoAEditar = await AgendaModel.findByIdAndUpdate(
+            turnoAEditar._id,
+            {
+              $set: {
+                ...TarjetaService.camposDePremio(null),
+                costoTotal: costoServicios,
+              },
+            },
+            { new: true },
+          );
+        }
       }
 
       // Populate el barbero para la respuesta
@@ -1294,6 +1353,10 @@ module.exports = {
       res.status(200).json({
         message: "Turno reservado exitosamente",
         turno: turnoAEditar,
+        premioAplicado,
+        tarjeta: req.cliente
+          ? await TarjetaService.estadoDelCliente(req.cliente._id)
+          : null,
       });
     } catch (error) {
       console.error("Error al reservar turno con barbero:", error);
@@ -1357,9 +1420,29 @@ module.exports = {
       turno.nombreCliente = nombreCliente;
       turno.numeroCliente = numeroCliente;
       turno.servicios = resuelto.servicios;
+
+      // Corte gratis: si con los servicios nuevos sigue habiendo corte, se
+      // recalcula el descuento (no pasa del total); si no, el turno lo pierde
+      // y el premio vuelve a la tarjeta.
+      let premioSoltado = false;
+      if (turno.premio?.tarjeta) {
+        const sigueConCorte = await ServicioModel.exists({
+          _id: { $in: resuelto.servicios.map((s) => s.servicioId) },
+          $or: [{ incluyeCorte: true }, { esCortePremio: true }],
+        });
+        if (sigueConCorte) {
+          const descuento = Math.min(turno.premio.descuento, resuelto.costoTotal);
+          turno.premio.descuento = descuento;
+          turno.descuento = descuento;
+        } else {
+          Object.assign(turno, TarjetaService.camposDePremio(null));
+          premioSoltado = true;
+        }
+      }
       turno.calcularCostoTotal();
 
       await turno.save();
+      if (premioSoltado) await refrescarTarjeta(turno.cliente);
       await turno.populate("barbero", "nombre foto");
 
       res.status(200).json({
@@ -1487,8 +1570,12 @@ module.exports = {
       turno.costoServicios = 0;
       turno.notas = "";
       turno.editToken = null;
+      const clienteAnterior = turno.cliente;
+      turno.cliente = null;
+      Object.assign(turno, TarjetaService.camposDePremio(null));
 
       await turno.save();
+      await refrescarTarjeta(clienteAnterior);
 
       res.status(200).json({ message: "Turno liberado exitosamente" });
     } catch (error) {
