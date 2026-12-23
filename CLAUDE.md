@@ -122,6 +122,27 @@ Ocultar un ítem es comodidad: la autorización la hace el servidor.
   el cliente (`client/src/utils/paraguayDate.js`).
 - Decisiones completas: `docs/plan-barberos-precios-horarios.md`.
 
+## Tarjeta de sellos y cuentas de cliente
+
+- Plan y reglas: `docs/plan-tarjeta-sellos.md`. 5 sellos = un corte gratis; los sellos vencen
+  a los 90 días y el premio a los 90 días de completar la tarjeta.
+- **Cuentas de cliente aparte del panel:** modelo `Cliente`, cookie `clientetoken` (90 días),
+  `middleware/cliente.middleware.js`. Google se verifica en el server con
+  `google-auth-library` (`GOOGLE_CLIENT_ID`; sin él `/api/clientes/google` da 503 y el
+  cliente no muestra el botón). Entrar con Google un email que tenía contraseña borra la
+  contraseña, a propósito (el email con contraseña nunca está verificado).
+- **`services/tarjeta.service.js` es el único lugar que decide el estado de una tarjeta**, y
+  lo hace **al leerla** (no hay cron): saca sellos vencidos, completa, vence el premio y
+  valida el canje (si el turno del canje se liberó o se borró, el premio vuelve). Por eso
+  los caminos que liberan un turno no necesitan avisarle.
+- El corte gratis lo decide la reserva en el server con la sesión de cliente: el
+  `Servicio` con `esCortePremio` (uno solo) fija el descuento con el precio de ese barbero;
+  sin un servicio con `incluyeCorte` el premio queda guardado. `cliente`, `premio` y
+  `selladoEn` de `Agenda` nunca se toman del cuerpo de un pedido.
+- Un turno sella una sola vez para siempre: `Agenda.selladoEn` se reclama con un update
+  condicionado (el índice `un_sello_por_turno` solo no alcanza: el sello vencido sale de la
+  tarjeta).
+
 ## Cliente
 
 - En desarrollo no hay proxy de Vite: el cliente (5173) le pega a `VITE_API_URL`

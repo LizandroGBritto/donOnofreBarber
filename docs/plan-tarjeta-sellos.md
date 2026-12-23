@@ -11,12 +11,12 @@ con la sesión iniciada sale gratis. Relevamiento y datos de producción en
 
 | Sprint | Estado | Tests |
 |---|---|---|
-| 1 — Cuentas de cliente y sesión | ✅ hecho, sin desplegar | 24 server |
-| 2 — Tarjeta y sellado | ✅ hecho, sin desplegar | 17 server |
-| 3 — Reserva con cuenta y canje automático | ✅ hecho, sin desplegar | 20 server |
-| 4 — Landing: invitación, ingreso y `/mi-tarjeta` | ✅ hecho, sin desplegar | 26 cliente |
-| 5 — Panel: sellar, clientes y servicios | ✅ hecho, sin desplegar | 7 server, 8 cliente |
-| 6 — Despliegue | pendiente | — |
+| 1 — Cuentas de cliente y sesión | ✅ desplegado | 24 server |
+| 2 — Tarjeta y sellado | ✅ desplegado | 17 server |
+| 3 — Reserva con cuenta y canje automático | ✅ desplegado | 20 server |
+| 4 — Landing: invitación, ingreso y `/mi-tarjeta` | ✅ desplegado | 26 cliente |
+| 5 — Panel: sellar, clientes y servicios | ✅ desplegado | 7 server, 8 cliente |
+| 6 — Despliegue | ✅ 2026-12-23, falta la prueba con cuentas reales | 348 server, 261 cliente |
 
 ---
 

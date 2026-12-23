@@ -4,6 +4,51 @@ Registro histórico de auditorías, decisiones técnicas e incidentes del proyec
 
 ---
 
+## 2026-12-23 — Tarjeta de sellos desplegada (cuentas de cliente, sellado y corte gratis)
+
+**Commits desplegados:** `0793dca` (cuentas), `c13146c` (tarjeta y sellado), `5bf5f5c`
+(reserva con canje), `f3c3fef` (landing) y `147f3c6` (panel); HEAD en `147f3c6`. Server 348
+tests y cliente 261 en verde. Plan y decisiones en `docs/plan-tarjeta-sellos.md`.
+
+**Despliegue:** `mongodump` → `/root/predeploy-2026-12-23T05-32-53.archive.gz`, `dist` →
+`/root/dist-predeploy-2026-12-23T05-32-53`, `.env` → `/root/env-predeploy-2026-12-23T05-32-53`.
+`dist` compilado en local (el único `localhost` es el valor por defecto de axios, igual que en
+el build anterior; el Client ID de Google va embebido). `git pull --ff-only`,
+`npm ci --omit=dev` (entra `google-auth-library`), `GOOGLE_CLIENT_ID` agregado al
+`server/.env`, swap del `dist` (anterior en `client/dist.viejo14`), `chown` y restart.
+
+**Nginx:** zona `clientes_limit` (10 por minuto por IP, ráfaga 5) para
+`^/api/clientes/(login|registro|google)$`, aparte de la del login del panel. Copia previa en
+`/root/nginx-alonzostyle.com.2026-12-23T05-32-53.bak`. Probado: 5 pedidos pasan y los
+siguientes reciben 503, sin afectar al resto de la API.
+
+**Base:** Mongoose creó `clientes` (`email_1`, `googleSub_1`) y `tarjetas`
+(`una_tarjeta_activa`, `un_sello_por_turno`) y el índice `cliente_1` en `agendas`, todo
+vacío. Catálogo marcado: "Corte más asesoramiento" es el corte de premio, el combo
+"incluye corte" y Ceja nada.
+
+**Verificado contra el dominio:** `/`, `/mi-tarjeta` y `/privacidad` → 200 (HTML con
+`no-cache` y el `index` del build nuevo); `/api/clientes/me` y `/api/clientes` sin sesión →
+401; `/api/clientes/google` con un token falso → 401 (con 503 faltaría el Client ID); el
+sello sin sesión → 401; la lista pública de servicios trae `incluyeCorte`. En el navegador,
+`/mi-tarjeta` dibuja el botón de Google. **No** se crearon cuentas ni turnos de prueba en
+producción: el recorrido completo (registro, Google, reserva con premio, cancelación y
+sellado) se probó en local contra la copia de la base, con datos de prueba que se borraron
+después.
+
+**Pendiente:** publicar la app en Google Auth Platform (la marca verificada vence a los 7
+días) y confirmar que `https://alonzostyle.com` esté en los orígenes autorizados de
+JavaScript del cliente OAuth; sin eso el botón se ve pero el ingreso falla. Después, una
+prueba real: crear una cuenta, reservar con ella y sellarla desde el panel.
+
+**Rollback:** `git reset --hard 4b75f7c` en `/opt/dononofre` y `npm ci --omit=dev` en
+`server/`, restaurar `client/dist.viejo14` sobre `client/dist`, restaurar la copia de Nginx y
+`nginx -t && systemctl reload nginx`, y reiniciar. Las colecciones `clientes` y `tarjetas` y
+los campos nuevos de `agendas` (`cliente`, `premio`, `selladoEn`) no molestan al código
+viejo.
+
+---
+
 ## 2026-12-23 — S-09 de `GET /api/agenda/:id` cerrado y política de privacidad
 
 **Commits desplegados:** `7756ffa` (fix) y `2106acf` (página), HEAD en `214c69d`. Cliente y
