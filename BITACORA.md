@@ -27,10 +27,17 @@ kernel (`INPUT DROP` + `ufw-user-input`), arranque con el sistema, salida a inte
 (GitHub, FCM, Elfsight), logs de la app sin errores, `certbot renew --dry-run` OK y un
 ban/unban de prueba de fail2ban (198.51.100.77) aplicado y retirado en iptables.
 
+**SSH solo con clave (mismo día):** `/etc/ssh/sshd_config.d/01-sin-password.conf` con
+`PasswordAuthentication no` y `PermitRootLogin prohibit-password`. No se tocó
+`00-0-trusted-ca.conf` de DonWeb (avisa que modificarlo puede cortar su acceso): su bloque
+`Match` va antes y gana, así que las IP de soporte conservan su acceso con contraseña y
+certificado. Verificado con `sshd -T -C`, una conexión nueva con clave, y un intento sin
+clave que solo ofrece `publickey`. Con red de seguridad a 3 min, cancelada.
+
 **Pendiente:**
 - Confirmar con DonWeb los accesos del 23/11 y del 17/12, y por qué quedó apagado UFW.
-- Apagar `PasswordAuthentication` y `PermitRootLogin yes` (ya se entra con clave) y
-  rotar la contraseña de root, que sigue pendiente desde agosto.
+- Rotar la contraseña de root (ya no sirve para entrar por SSH desde afuera de DonWeb,
+  pero sigue valiendo en la consola del proveedor).
 
 ---
 
