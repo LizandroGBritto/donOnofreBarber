@@ -1,6 +1,6 @@
 # Relevamiento — Tarjeta de sellos por cliente
 
-**Fecha:** 2026-12-19. **Actualizado:** 2026-12-23. **Estado:** relevamiento cerrado, reglas
+**Fecha:** 2026-12-19. **Actualizado:** 2026-12-23. **Estado:** relevamiento cerrado; plan en `docs/plan-tarjeta-sellos.md`, reglas
 de negocio definidas y los dos previos hechos (sin desplegar). Listo para el plan.
 
 ## Pedido
@@ -23,7 +23,8 @@ al terminar la reserva, contando los beneficios.
 | Retroactivo | No: cuenta desde el lanzamiento. |
 | Olvido de contraseña | La resetea el admin desde el panel. |
 | Turno de corte gratis | **No** suma sello. |
-| Vencimiento del premio | El corte gratis vence a los 90 días de completar la tarjeta. |
+| Vencimiento del premio | El corte gratis vence a los 90 días de completar la tarjeta (confirmado). |
+| Reserva sin corte | El premio queda guardado para un corte o un combo que lo incluya. |
 | Canje con otro servicio | Si reserva un combo con la tarjeta completa, se descuenta el precio del corte. |
 | Google Cloud | OAuth Client ID creado el 2026-12-23 (Aplicación web; orígenes `https://alonzostyle.com` y `http://localhost:5173`). Cargado en los `.env` locales y en `client/.env.production`; **falta en el `server/.env` de producción**, que se carga al desplegar la tarjeta. El secreto no se usa. |
 
@@ -139,10 +140,9 @@ tienen que tolerarlos. WhatsApp **no funciona en producción** (Evolution API no
   solo aplica si `ahora < completadaEn + 90 días`. Mientras está completa y vigente, los sellos
   que la completaron ya no vencen uno por uno: el premio queda fijo hasta canjearse o vencer.
 - **Canje con combo:** `descuento` = precio del corte de premio con ese barbero, aunque el
-  servicio reservado sea otro que lo incluya. Con solo ceja (₲20.000 < corte) hay que decidir
-  en el plan: o no se aplica y el premio se guarda, o se descuenta hasta el total. La
-  propuesta es **aplicarlo solo si la reserva incluye el corte o un combo que lo contenga**, y
-  eso requiere marcar en `Servicio` cuáles incluyen corte.
+  servicio reservado sea otro que lo incluya.
+- **Reserva sin corte (por ejemplo, solo ceja):** el premio no se aplica y queda guardado
+  (confirmado el 2026-12-23). Se marca en `Servicio` cuáles incluyen corte.
 
 ## Riesgos
 
