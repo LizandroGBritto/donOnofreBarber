@@ -39,6 +39,8 @@ export const servicio = PropTypes.shape({
   descripcion: PropTypes.string,
   precio: PropTypes.number,
   imagenes: PropTypes.arrayOf(PropTypes.string),
+  incluyeCorte: PropTypes.bool,
+  esCortePremio: PropTypes.bool,
 });
 
 /** Turno de la agenda tal como lo arma `armarDias` (con `estadoVista`). */
@@ -64,7 +66,23 @@ export const turnoConfirmado = PropTypes.shape({
   barbero: PropTypes.oneOfType([id, PropTypes.shape({ nombre: PropTypes.string })]),
   costoTotal: PropTypes.number,
   costoServicios: PropTypes.number,
+  descuento: PropTypes.number,
+  editToken: PropTypes.string,
   servicios: PropTypes.arrayOf(PropTypes.shape({ nombre: PropTypes.string, precio: PropTypes.number })),
+});
+
+/** Tarjeta de sellos tal como la resume el servidor (`tarjeta.service.js`). */
+export const tarjeta = PropTypes.shape({
+  estado: PropTypes.oneOf(["abierta", "completa"]).isRequired,
+  sellosParaPremio: PropTypes.number,
+  sellos: PropTypes.arrayOf(PropTypes.shape({ fecha: PropTypes.string, venceEl: PropTypes.string })).isRequired,
+  premio: PropTypes.shape({ venceEl: PropTypes.string, reservado: PropTypes.bool }),
+});
+
+/** Resultado de reservar: además del turno, cómo quedó la tarjeta si había sesión. */
+export const resultadoReserva = PropTypes.shape({
+  tarjeta,
+  premioAplicado: PropTypes.bool,
 });
 
 export const contacto = PropTypes.shape({

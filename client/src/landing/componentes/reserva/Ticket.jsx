@@ -2,6 +2,7 @@ import { forwardRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { fechaLarga } from "../../dominio/agenda";
 import { guaranies } from "../../dominio/formato";
+import InvitacionTarjeta from "../../cuenta/InvitacionTarjeta";
 import comunes from "../../estilos/comunes.module.css";
 import estilos from "./Reserva.module.css";
 import PropTypes from "prop-types";
@@ -13,7 +14,10 @@ import * as T from "../../tiposProps";
  * servidor (hora, servicios y total cobrable), no de lo que se eligió en
  * pantalla. El dorso tiene cómo llegar.
  */
-const Ticket = forwardRef(function Ticket({ turno, barbero, ubicacion, filasHorario, contacto, onNueva }, tituloRef) {
+const Ticket = forwardRef(function Ticket(
+  { turno, resultado, barbero, ubicacion, filasHorario, contacto, onNueva },
+  tituloRef
+) {
   const [dado, setDado] = useState(false);
   const servicios = (turno.servicios || []).map((s) => s.nombre).join(", ");
   const total = turno.costoTotal ?? turno.costoServicios ?? 0;
@@ -46,6 +50,12 @@ const Ticket = forwardRef(function Ticket({ turno, barbero, ubicacion, filasHora
                 <div>
                   <dt>Servicios</dt>
                   <dd>{servicios}</dd>
+                </div>
+              )}
+              {turno.descuento > 0 && (
+                <div>
+                  <dt>Corte gratis</dt>
+                  <dd>−{guaranies(turno.descuento)}</dd>
                 </div>
               )}
               <div>
@@ -86,6 +96,8 @@ const Ticket = forwardRef(function Ticket({ turno, barbero, ubicacion, filasHora
         </div>
       </div>
 
+      <InvitacionTarjeta turno={turno} resultado={resultado} />
+
       <div className={estilos.accionesFinales}>
         <button
           className={`${comunes.btn} ${comunes.fantasma} ${comunes.bloque}`}
@@ -111,6 +123,7 @@ const Ticket = forwardRef(function Ticket({ turno, barbero, ubicacion, filasHora
 
 Ticket.propTypes = {
   turno: T.turnoConfirmado.isRequired,
+  resultado: T.resultadoReserva,
   barbero: PropTypes.shape({ nombre: PropTypes.string }),
   ubicacion: T.ubicacion,
   filasHorario: PropTypes.arrayOf(T.filaHorario).isRequired,

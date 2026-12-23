@@ -20,6 +20,12 @@ vi.mock("./datos/clienteLanding", () => ({
   renovarFeedInstagram: vi.fn(() => Promise.resolve()),
   urlDeArchivo: (nombre) => (nombre ? `/uploads/${nombre}` : null),
 }));
+// Sin sesión de cliente: la landing se ve como siempre.
+vi.mock("./datos/clienteCuenta", () => ({
+  obtenerCuenta: vi.fn(() => Promise.resolve(null)),
+  salirDeCuenta: vi.fn(),
+  googleClientId: () => "",
+}));
 // three.js y Leaflet no corren en jsdom.
 vi.mock("./componentes/encabezado/poste3d", () => ({
   hexARgb: () => [0, 0, 0],

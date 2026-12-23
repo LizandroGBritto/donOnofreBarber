@@ -10,9 +10,13 @@ import PropTypes from "prop-types";
 import * as T from "../../tiposProps";
 
 
-/** Recibo con lo elegido. El total es estimado: el definitivo lo calcula el servidor. */
-const Recibo = ({ barbero, turno, servicios }) => {
-  const total = servicios.reduce((suma, s) => suma + (s.precio || 0), 0);
+/**
+ * Recibo con lo elegido. El total es estimado: el definitivo lo calcula el
+ * servidor, también el corte gratis de la tarjeta (`premio`).
+ */
+const Recibo = ({ barbero, turno, servicios, premio }) => {
+  const subtotal = servicios.reduce((suma, s) => suma + (s.precio || 0), 0);
+  const total = subtotal - (premio?.descuento || 0);
   return (
     <div className={estilos.recibo}>
       <div className={estilos.fila}>
@@ -31,6 +35,12 @@ const Recibo = ({ barbero, turno, servicios }) => {
           <span>{guaranies(s.precio)}</span>
         </div>
       ))}
+      {premio && (
+        <div className={estilos.fila}>
+          <span>Corte gratis de tu tarjeta</span>
+          <span>{premio.descuento !== null ? `−${guaranies(premio.descuento)}` : "Se descuenta"}</span>
+        </div>
+      )}
       <div className={`${estilos.fila} ${estilos.total}`}>
         <span>Total</span>
         <span>{guaranies(total)}</span>
@@ -40,7 +50,7 @@ const Recibo = ({ barbero, turno, servicios }) => {
 };
 
 const PasoDatos = forwardRef(function PasoDatos(
-  { barbero, turno, servicios, nombre, celular, aviso, enviando, onCampo, onConfirmar, onVolver },
+  { barbero, turno, servicios, premio, nombre, celular, aviso, enviando, onCampo, onConfirmar, onVolver },
   tituloRef
 ) {
   // Los errores se muestran recién cuando la persona dejó el campo: marcar en
@@ -114,21 +124,25 @@ const PasoDatos = forwardRef(function PasoDatos(
         </div>
       </form>
 
-      <Recibo barbero={barbero} turno={turno} servicios={servicios} />
+      <Recibo barbero={barbero} turno={turno} servicios={servicios} premio={premio} />
     </div>
   );
 });
+
+const premioAnticipado = PropTypes.shape({ descuento: PropTypes.number });
 
 Recibo.propTypes = {
   barbero: T.barbero.isRequired,
   turno: T.turnoVista.isRequired,
   servicios: PropTypes.arrayOf(T.servicio).isRequired,
+  premio: premioAnticipado,
 };
 
 PasoDatos.propTypes = {
   barbero: T.barbero.isRequired,
   turno: T.turnoVista.isRequired,
   servicios: PropTypes.arrayOf(T.servicio).isRequired,
+  premio: premioAnticipado,
   nombre: PropTypes.string.isRequired,
   celular: PropTypes.string.isRequired,
   aviso: T.aviso,

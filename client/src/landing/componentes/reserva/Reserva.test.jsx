@@ -9,6 +9,8 @@ import * as cliente from "../../datos/clienteLanding";
 import * as push from "../../datos/notificacionesPush";
 import { estadoInicial, reservaReducer } from "../../dominio/reserva";
 import { ProveedorNotificaciones } from "../Notificaciones";
+import { SesionCliente } from "../../cuenta/sesion";
+import * as cuenta from "../../datos/clienteCuenta";
 import Reserva from "./Reserva";
 
 vi.mock("../../datos/clienteLanding", () => ({
@@ -18,6 +20,12 @@ vi.mock("../../datos/clienteLanding", () => ({
   verificarTurnoAbierto: vi.fn(),
   invalidarTurnos: vi.fn(),
   urlDeArchivo: (nombre) => (nombre ? `/uploads/${nombre}` : null),
+}));
+
+vi.mock("../../datos/clienteCuenta", () => ({
+  guardarCelular: vi.fn(() => Promise.resolve({})),
+  vincularTurno: vi.fn(),
+  googleClientId: () => "",
 }));
 
 vi.mock("../../datos/notificacionesPush", () => {
@@ -50,27 +58,38 @@ const TURNOS = [
 
 const peticion = (datos, extra = {}) => ({ datos, cargando: false, error: null, recargar: vi.fn(), ...extra });
 
-const Arnes = ({ barberos = peticion(BARBEROS) }) => {
+const SIN_SESION = {
+  cargando: false,
+  cliente: null,
+  tarjeta: null,
+  refrescar: vi.fn(),
+  actualizarTarjeta: vi.fn(),
+  salir: vi.fn(),
+};
+
+const Arnes = ({ barberos = peticion(BARBEROS), sesion = SIN_SESION }) => {
   const [estado, despachar] = useReducer(reservaReducer, estadoInicial);
   return (
     <MemoryRouter>
-      <ProveedorNotificaciones>
-        <Reserva
-          estado={estado}
-          despachar={despachar}
-          barberos={barberos}
-          ahora={AHORA}
-          contacto={{ instagram: "@alonzo_style" }}
-          ubicacion={{ direccion: "Av. Siempre Viva 123" }}
-          filasHorario={[]}
-          onVolverArriba={() => {}}
-        />
-      </ProveedorNotificaciones>
+      <SesionCliente.Provider value={sesion}>
+        <ProveedorNotificaciones>
+          <Reserva
+            estado={estado}
+            despachar={despachar}
+            barberos={barberos}
+            ahora={AHORA}
+            contacto={{ instagram: "@alonzo_style" }}
+            ubicacion={{ direccion: "Av. Siempre Viva 123" }}
+            filasHorario={[]}
+            onVolverArriba={() => {}}
+          />
+        </ProveedorNotificaciones>
+      </SesionCliente.Provider>
     </MemoryRouter>
   );
 };
 
-Arnes.propTypes = { barberos: PropTypes.object };
+Arnes.propTypes = { barberos: PropTypes.object, sesion: PropTypes.object };
 
 beforeAll(() => {
   // jsdom no implementa scrollIntoView.
@@ -339,5 +358,108 @@ describe("Reserva: aviso push después de confirmar", () => {
 
     await usuario.click(screen.getByRole("button", { name: "Activar" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+});
+
+describe("Reserva con la cuenta de cliente", () => {
+  const TARJETA_COMPLETA = {
+    estado: "completa",
+    sellosParaPremio: 5,
+    sellos: Array.from({ length: 5 }, () => ({ fecha: "2026-11-01T15:00:00.000Z", venceEl: null })),
+    premio: { venceEl: "2027-01-30T15:00:00.000Z", reservado: false },
+  };
+  const conSesion = (extra = {}) => ({
+    ...SIN_SESION,
+    refrescar: vi.fn(),
+    actualizarTarjeta: vi.fn(),
+    cliente: { _id: "c1", nombre: "José Peña", email: "jose@gmail.com", celular: "0981123456" },
+    tarjeta: { estado: "abierta", sellosParaPremio: 5, sellos: [], premio: null },
+    ...extra,
+  });
+
+  it("precarga nombre y celular de la cuenta", async () => {
+    const usuario = userEvent.setup();
+    render(<Arnes sesion={conSesion()} />);
+    await usuario.click(screen.getByRole("radio", { name: /Lisandro Alonzo/ }));
+    await usuario.click(await screen.findByRole("checkbox", { name: /Corte clásico/ }));
+    await usuario.click(screen.getByRole("button", { name: "Continuar" }));
+    await usuario.click(await screen.findByRole("button", { name: "11:00" }));
+    await usuario.click(screen.getByRole("button", { name: "Continuar" }));
+
+    expect(await screen.findByLabelText("Nombre completo")).toHaveValue("José Peña");
+    expect(screen.getByLabelText("Número de celular")).toHaveValue("0981123456");
+  });
+
+  it("con la tarjeta completa anticipa el corte gratis y el ticket muestra el premio", async () => {
+    const usuario = userEvent.setup();
+    cliente.listarServiciosDeBarbero.mockResolvedValue([
+      { ...SERVICIOS[0], incluyeCorte: true, esCortePremio: true },
+      SERVICIOS[1],
+    ]);
+    const sesion = conSesion({ tarjeta: TARJETA_COMPLETA });
+    cliente.reservarTurno.mockResolvedValue({
+      turno: {
+        _id: "t-libre",
+        fecha: FECHA_18,
+        hora: "11:00",
+        nombreCliente: "José Peña",
+        editToken: "token-secreto",
+        costoServicios: 50000,
+        descuento: 50000,
+        costoTotal: 0,
+        servicios: [{ nombre: "Corte clásico", precio: 50000 }],
+      },
+      premioAplicado: true,
+      tarjeta: { ...TARJETA_COMPLETA, premio: { ...TARJETA_COMPLETA.premio, reservado: true } },
+    });
+    render(<Arnes sesion={sesion} />);
+    await usuario.click(screen.getByRole("radio", { name: /Lisandro Alonzo/ }));
+    await usuario.click(await screen.findByRole("checkbox", { name: /Corte clásico/ }));
+    await usuario.click(screen.getByRole("button", { name: "Continuar" }));
+    await usuario.click(await screen.findByRole("button", { name: "11:00" }));
+    await usuario.click(screen.getByRole("button", { name: "Continuar" }));
+
+    expect(await screen.findByText("Corte gratis de tu tarjeta")).toBeInTheDocument();
+    expect(screen.getByText("−Gs. 50.000")).toBeInTheDocument();
+
+    await usuario.click(screen.getByRole("button", { name: "Confirmar" }));
+
+    expect(await screen.findByText(/usa el premio de tu tarjeta/)).toBeInTheDocument();
+    expect(sesion.actualizarTarjeta).toHaveBeenCalled();
+    // Nada del premio viaja en el pedido: lo decide el servidor.
+    expect(cliente.reservarTurno.mock.calls[0][0]).not.toHaveProperty("descuento");
+    // La cuenta ya tenía celular: no se vuelve a guardar.
+    expect(cuenta.guardarCelular).not.toHaveBeenCalled();
+  });
+
+  it("solo barba (sin corte): no anticipa el premio", async () => {
+    const usuario = userEvent.setup();
+    cliente.listarServiciosDeBarbero.mockResolvedValue([
+      { ...SERVICIOS[0], incluyeCorte: true, esCortePremio: true },
+      SERVICIOS[1],
+    ]);
+    render(<Arnes sesion={conSesion({ tarjeta: TARJETA_COMPLETA })} />);
+    await usuario.click(screen.getByRole("radio", { name: /Lisandro Alonzo/ }));
+    await usuario.click(await screen.findByRole("checkbox", { name: /Barba/ }));
+    await usuario.click(screen.getByRole("button", { name: "Continuar" }));
+    await usuario.click(await screen.findByRole("button", { name: "11:00" }));
+    await usuario.click(screen.getByRole("button", { name: "Continuar" }));
+
+    await screen.findByLabelText("Nombre completo");
+    expect(screen.queryByText("Corte gratis de tu tarjeta")).not.toBeInTheDocument();
+  });
+
+  it("sin sesión, el ticket invita a crear la cuenta", async () => {
+    const usuario = userEvent.setup();
+    cliente.reservarTurno.mockResolvedValue({
+      turno: { _id: "t-libre", fecha: FECHA_18, hora: "11:00", nombreCliente: "José Peña", editToken: "tk", costoTotal: 50000 },
+      tarjeta: null,
+    });
+    render(<Arnes />);
+    await hastaDatos(usuario);
+    await usuario.click(screen.getByRole("button", { name: "Confirmar" }));
+
+    expect(await screen.findByText("Sumá este turno a tu tarjeta de sellos")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Crear cuenta o entrar" })).toBeInTheDocument();
   });
 });

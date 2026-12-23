@@ -62,6 +62,17 @@ const config = {
         )}`,
     },
 
+    // Cuentas de cliente de la landing (tarjeta de sellos). Otra sesión que
+    // la del panel: cookie `clientetoken`.
+    clientes: {
+      registro: "/api/clientes/registro",
+      login: "/api/clientes/login",
+      google: "/api/clientes/google",
+      logout: "/api/clientes/logout",
+      me: "/api/clientes/me",
+      vincularTurno: "/api/clientes/me/vincular-turno",
+    },
+
     servicios: {
       base: "/api/servicios",
       admin: "/api/servicios/admin/all",

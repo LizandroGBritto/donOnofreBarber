@@ -29,6 +29,9 @@ import { celularValido, limpiarCelular, nombreValido } from "../../dominio/celul
 import { avisoParaError } from "../../dominio/avisos";
 import { contar, guaranies } from "../../dominio/formato";
 import { idsDeTurnosPropios, recordarTurnoPropio } from "../../dominio/turnosPropios";
+import { anticiparPremio } from "../../dominio/tarjeta";
+import { guardarCelular } from "../../datos/clienteCuenta";
+import { useSesionCliente } from "../../cuenta/sesion";
 import { useEnPantalla } from "../../hooks/useEnPantalla";
 import { useMovimientoReducido } from "../../hooks/useMovimientoReducido";
 import comunes from "../../estilos/comunes.module.css";
@@ -61,7 +64,10 @@ const Reserva = ({ estado, despachar, barberos, ahora, contacto, ubicacion, fila
   const [idsPropios, setIdsPropios] = useState(idsDeTurnosPropios);
   // Minutos de anticipación del aviso push que se ofrece al confirmar, o null.
   const [ofertaAviso, setOfertaAviso] = useState(null);
+  // Cómo quedó la tarjeta al reservar con la sesión iniciada (para el ticket).
+  const [resultado, setResultado] = useState(null);
   const notificar = useNotificar();
+  const sesion = useSesionCliente();
 
   const { paso, barberoId, servicioIds, diaClave, turnoId, confirmado } = estado;
   const barbero = useMemo(
@@ -91,7 +97,24 @@ const Reserva = ({ estado, despachar, barberos, ahora, contacto, ubicacion, fila
     () => (servicios.datos || []).filter((s) => servicioIds.includes(s._id)),
     [servicios.datos, servicioIds]
   );
-  const total = serviciosElegidos.reduce((suma, s) => suma + (s.precio || 0), 0);
+  const subtotal = serviciosElegidos.reduce((suma, s) => suma + (s.precio || 0), 0);
+  // Con la sesión iniciada y la tarjeta completa, el corte sale gratis. Es una
+  // vista previa: el descuento real lo calcula el servidor al reservar.
+  const premio = useMemo(
+    () => anticiparPremio(sesion.tarjeta, serviciosElegidos, servicios.datos),
+    [sesion.tarjeta, serviciosElegidos, servicios.datos]
+  );
+  const total = subtotal - (premio?.descuento || 0);
+
+  // Con la sesión iniciada se precargan nombre y celular (si siguen vacíos).
+  const { cliente } = sesion;
+  useEffect(() => {
+    if (!cliente) return;
+    if (!estado.nombre && cliente.nombre) despachar({ type: "editarCampo", campo: "nombre", valor: cliente.nombre });
+    if (!estado.celular && cliente.celular) despachar({ type: "editarCampo", campo: "celular", valor: cliente.celular });
+    // Solo al llegar la sesión: después, lo que escriba la persona manda.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cliente, despachar]);
 
   // Lo elegido tiene que seguir existiendo en lo que llegó del servidor.
   useEffect(() => {
@@ -157,6 +180,14 @@ const Reserva = ({ estado, despachar, barberos, ahora, contacto, ubicacion, fila
       });
 
       const turno = respuesta?.turno;
+      setResultado(
+        respuesta?.tarjeta ? { tarjeta: respuesta.tarjeta, premioAplicado: Boolean(respuesta.premioAplicado) } : null
+      );
+      if (respuesta?.tarjeta) {
+        sesion.actualizarTarjeta(respuesta.tarjeta);
+        // La cuenta guarda el celular para la próxima. Si falla no importa.
+        if (sesion.cliente && !sesion.cliente.celular) guardarCelular(celular).catch(() => {});
+      }
       recordarTurnoPropio(turno, celular);
       setIdsPropios(idsDeTurnosPropios());
       invalidarTurnos(barbero._id);
@@ -172,7 +203,7 @@ const Reserva = ({ estado, despachar, barberos, ahora, contacto, ubicacion, fila
       if (r.refrescarServicios) servicios.recargar();
       if (r.refrescarBarberos) barberos.recargar();
     }
-  }, [barbero, turnoElegido, estado.enviando, estado.celular, estado.nombre, servicioIds, despachar, turnos, servicios, barberos]);
+  }, [barbero, turnoElegido, estado.enviando, estado.celular, estado.nombre, servicioIds, despachar, turnos, servicios, barberos, sesion]);
 
   const activarAviso = useCallback(async () => {
     const turno = confirmado;
@@ -190,15 +221,18 @@ const Reserva = ({ estado, despachar, barberos, ahora, contacto, ubicacion, fila
   const nuevaReserva = useCallback(() => {
     invalidarTurnos();
     setOfertaAviso(null);
+    setResultado(null);
+    // La tarjeta pudo cambiar (premio reservado): se vuelve a leer.
+    if (sesion.cliente) sesion.refrescar();
     despachar({ type: "reiniciar" });
-  }, [despachar]);
+  }, [despachar, sesion]);
 
   // Barra de acción de cada paso
   const datosValidos = nombreValido(estado.nombre) && celularValido(estado.celular);
   const barra = {
     2: {
       etiqueta: servicioIds.length ? contar(servicioIds.length, "servicio") : "Servicios",
-      resumen: servicioIds.length ? guaranies(total) : "Elegí al menos uno",
+      resumen: servicioIds.length ? guaranies(subtotal) : "Elegí al menos uno",
       textoBoton: "Continuar",
       habilitado: servicioIds.length > 0,
     },
@@ -225,6 +259,7 @@ const Reserva = ({ estado, despachar, barberos, ahora, contacto, ubicacion, fila
       <Ticket
         ref={tituloRef}
         turno={confirmado}
+        resultado={resultado}
         barbero={barbero || confirmado.barbero}
         ubicacion={ubicacion}
         contacto={contacto}
@@ -276,6 +311,7 @@ const Reserva = ({ estado, despachar, barberos, ahora, contacto, ubicacion, fila
         barbero={barbero}
         turno={turnoElegido}
         servicios={serviciosElegidos}
+        premio={premio}
         nombre={estado.nombre}
         celular={estado.celular}
         aviso={estado.aviso}

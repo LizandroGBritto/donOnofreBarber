@@ -4,6 +4,7 @@ import Escenario from "./componentes/escenario/Escenario";
 import SeccionInfo from "./componentes/info/SeccionInfo";
 import SeccionInstagram from "./componentes/instagram/SeccionInstagram";
 import { ProveedorNotificaciones } from "./componentes/Notificaciones";
+import ProveedorSesion from "./cuenta/ProveedorSesion";
 import Pie from "./componentes/Pie";
 import Reserva from "./componentes/reserva/Reserva";
 import { listarBarberos, listarHorariosDelLocal, obtenerContacto, obtenerUbicacion } from "./datos/clienteLanding";
@@ -45,39 +46,41 @@ const Landing = () => {
 
   return (
     <ProveedorNotificaciones>
-      <div className={`landing ${estilos.pagina}`}>
-        <a className={estilos.saltar} href="#reservar">
-          Ir a reservar
-        </a>
-        <Encabezado abierto={Boolean(apertura?.abierto)} />
+      <ProveedorSesion>
+        <div className={`landing ${estilos.pagina}`}>
+          <a className={estilos.saltar} href="#reservar">
+            Ir a reservar
+          </a>
+          <Encabezado abierto={Boolean(apertura?.abierto)} />
 
-        <Escenario cortinaRef={cortinaRef} />
+          <Escenario cortinaRef={cortinaRef} />
 
-        <div ref={cortinaRef} className={estilos.cortina}>
-          <main className={comunes.contenedor}>
-            <Reserva
-              estado={reserva}
-              despachar={despachar}
-              barberos={barberos}
-              ahora={ahora}
-              contacto={contacto.datos}
-              ubicacion={ubicacion.datos}
-              filasHorario={filasHorario}
-              onVolverArriba={volverArriba}
-            />
-            <SeccionInstagram contacto={contacto.datos} />
-            <SeccionInfo
-              horarios={horarios}
-              filasHorario={filasHorario}
-              hoy={ahora.day()}
-              apertura={apertura}
-              ubicacion={ubicacion}
-              contacto={contacto}
-            />
-          </main>
-          <Pie />
+          <div ref={cortinaRef} className={estilos.cortina}>
+            <main className={comunes.contenedor}>
+              <Reserva
+                estado={reserva}
+                despachar={despachar}
+                barberos={barberos}
+                ahora={ahora}
+                contacto={contacto.datos}
+                ubicacion={ubicacion.datos}
+                filasHorario={filasHorario}
+                onVolverArriba={volverArriba}
+              />
+              <SeccionInstagram contacto={contacto.datos} />
+              <SeccionInfo
+                horarios={horarios}
+                filasHorario={filasHorario}
+                hoy={ahora.day()}
+                apertura={apertura}
+                ubicacion={ubicacion}
+                contacto={contacto}
+              />
+            </main>
+            <Pie />
+          </div>
         </div>
-      </div>
+      </ProveedorSesion>
     </ProveedorNotificaciones>
   );
 };

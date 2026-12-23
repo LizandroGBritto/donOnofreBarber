@@ -28,6 +28,25 @@
   text-decoration: none;
 }
 
+.tarjeta {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 2px solid var(--line);
+  color: var(--text);
+  font: 700 0.875rem var(--f-body);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.tarjeta:hover,
+.tarjeta:focus-visible {
+  border-color: var(--accent);
+}
+
 .nombre {
   font-family: var(--f-display);
   font-size: 1.125rem;

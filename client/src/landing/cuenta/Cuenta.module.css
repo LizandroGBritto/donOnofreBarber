@@ -1,0 +1,303 @@
+/* Cuenta de cliente y tarjeta de sellos. Solo tokens de la landing. */
+
+/* ---------- Formulario de ingreso ---------- */
+
+.formIngreso {
+  display: grid;
+  gap: 14px;
+  text-align: left;
+}
+
+.pestanas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 16px;
+  background: var(--raise);
+}
+
+.pestana {
+  min-height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--mute);
+  font: 700 0.95rem var(--f-body);
+  cursor: pointer;
+}
+
+.pestana[aria-selected="true"] {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: inset 0 0 0 2px var(--line);
+}
+
+.google {
+  display: grid;
+  justify-items: center;
+  min-height: 44px;
+}
+
+.separador {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--mute);
+  font-size: 0.8125rem;
+}
+
+.separador::before,
+.separador::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.campo {
+  display: grid;
+  gap: 6px;
+}
+
+.campo label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--mute);
+}
+
+/* `.campo .entrada` y no `.entrada` sola: ver la nota en Reserva.module.css
+   (el CSS de formularios del panel gana con la misma especificidad). */
+.campo .entrada {
+  width: 100%;
+  min-height: 52px;
+  border-radius: 14px;
+  border: 2px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  padding: 0 16px;
+  font: 500 1rem var(--f-body);
+  box-shadow: none;
+}
+
+.campo .entrada:focus {
+  border-color: var(--text);
+  outline: none;
+  box-shadow: none;
+}
+
+.campo .entrada:-webkit-autofill,
+.campo .entrada:-webkit-autofill:hover,
+.campo .entrada:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--text);
+  caret-color: var(--text);
+  box-shadow: 0 0 0 1000px var(--surface) inset;
+  transition: background-color 600000s 0s;
+}
+
+.error {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 2px solid var(--warn);
+  color: var(--text);
+}
+
+.error strong {
+  color: var(--warn);
+}
+
+/* ---------- Modal ---------- */
+
+.fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: end center;
+  padding: 16px;
+  background: var(--glass);
+  overflow-y: auto;
+  animation: aparecer 0.18s ease-out;
+}
+
+.caja {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  max-width: 420px;
+  padding: 22px 20px 20px;
+  border-radius: 24px;
+  border: 3px solid var(--violet);
+  background: var(--surface);
+  box-shadow: 6px 6px 0 var(--violet);
+  color: var(--text);
+  animation: subir 0.22s ease-out;
+}
+
+.cabeceraModal {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tituloModal {
+  font: 400 1.35rem/1.2 var(--f-display);
+}
+
+.bajada {
+  color: var(--mute);
+  line-height: 1.45;
+}
+
+@media (min-width: 640px) {
+  .fondo {
+    place-items: center;
+  }
+}
+
+/* ---------- Tarjeta de sellos ---------- */
+
+.tarjeta {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 20px;
+  border: 3px solid var(--violet);
+  background: var(--raise);
+  box-shadow: 5px 5px 0 var(--violet);
+}
+
+.tarjetaCabecera {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tarjetaTitulo {
+  font: 400 1.1rem var(--f-display);
+}
+
+.tarjetaProgreso {
+  color: var(--mute);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.casilleros {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.casillero {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 3px dashed var(--line);
+  color: var(--mute);
+  font: 700 1rem var(--f-body);
+}
+
+.casillero[data-lleno="true"] {
+  border-style: solid;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.tarjetaResumen {
+  color: var(--text);
+  line-height: 1.45;
+}
+
+/* ---------- Invitación del ticket ---------- */
+
+.invitacion {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+  padding: 18px;
+  border-radius: 20px;
+  border: 2px solid var(--line);
+  background: var(--surface);
+}
+
+.invitacionTitulo {
+  font: 400 1.15rem/1.25 var(--f-display);
+}
+
+.beneficios {
+  display: grid;
+  gap: 6px;
+  padding-left: 1.2em;
+  color: var(--mute);
+  line-height: 1.4;
+  list-style: disc;
+}
+
+.premio {
+  color: var(--accent-texto);
+  font-weight: 700;
+}
+
+/* ---------- /mi-tarjeta ---------- */
+
+.pagina {
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--f-body);
+  padding: 24px 0 64px;
+}
+
+.contenido {
+  display: grid;
+  gap: 20px;
+  max-width: 520px;
+}
+
+.detalle {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+}
+
+.detalle li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--mute);
+}
+
+.detalle li span:last-child {
+  color: var(--text);
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes subir {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fondo,
+  .caja {
+    animation: none;
+  }
+}

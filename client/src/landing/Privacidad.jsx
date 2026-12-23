@@ -8,7 +8,7 @@ import estilos from "./Privacidad.module.css";
 
 // Fecha de la última versión del texto. Cambiarla cada vez que cambie qué datos
 // se piden o para qué (por ejemplo, cuando lleguen las cuentas de cliente).
-const ACTUALIZADA = "23 de diciembre de 2026";
+const ACTUALIZADA = "24 de diciembre de 2026";
 
 /**
  * Política de privacidad (/privacidad). Describe lo que el sitio hace HOY: si
@@ -60,6 +60,34 @@ const Privacidad = () => {
           la barbería.
         </p>
 
+        <h2 className={comunes.subtitulo}>Cuenta y tarjeta de sellos (opcional)</h2>
+        <p>
+          Reservar no requiere cuenta. Si creás una para la tarjeta de sellos, guardamos:
+        </p>
+        <ul>
+          <li>
+            <strong>Nombre y email</strong>, para identificarte. Si entrás con Google, Google nos
+            confirma tu nombre y tu email; no recibimos tu contraseña de Google ni nada más de tu
+            cuenta.
+          </li>
+          <li>
+            <strong>Una contraseña</strong>, si elegís entrar con email. Se guarda cifrada: nadie
+            de la barbería puede leerla. Si la olvidás, la barbería puede darte una nueva.
+          </li>
+          <li>
+            <strong>Tu celular</strong>, si reservás con la cuenta, para completarlo solo la
+            próxima vez.
+          </li>
+          <li>
+            <strong>Tus sellos</strong>: qué turno sumó cada uno, con qué barbero y cuándo, y si
+            usaste el corte gratis. Los sellos vencen a los 90 días.
+          </li>
+        </ul>
+        <p>
+          La sesión de la cuenta queda guardada en tu navegador con una cookie, hasta que salgas o
+          pasen 90 días.
+        </p>
+
         <h2 className={comunes.subtitulo}>Qué se guarda en tu dispositivo</h2>
         <ul>
           <li>
@@ -77,6 +105,7 @@ const Privacidad = () => {
         <ul>
           <li>Google Fonts, para las tipografías.</li>
           <li>OpenStreetMap, para el mapa de cómo llegar.</li>
+          <li>Google, solo si elegís entrar a tu cuenta con Google.</li>
           <li>Elfsight, para mostrar nuestras publicaciones de Instagram.</li>
           <li>El servicio de notificaciones de tu navegador, si activás el aviso del turno.</li>
         </ul>

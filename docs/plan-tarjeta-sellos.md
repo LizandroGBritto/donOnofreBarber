@@ -14,7 +14,7 @@ con la sesión iniciada sale gratis. Relevamiento y datos de producción en
 | 1 — Cuentas de cliente y sesión | ✅ hecho, sin desplegar | 24 server |
 | 2 — Tarjeta y sellado | ✅ hecho, sin desplegar | 17 server |
 | 3 — Reserva con cuenta y canje automático | ✅ hecho, sin desplegar | 20 server |
-| 4 — Landing: invitación, ingreso y `/mi-tarjeta` | pendiente | — |
+| 4 — Landing: invitación, ingreso y `/mi-tarjeta` | ✅ hecho, sin desplegar | 26 cliente |
 | 5 — Panel: sellar, clientes y servicios | pendiente | — |
 | 6 — Despliegue | pendiente | — |
 

@@ -69,6 +69,10 @@ async function listarServiciosDeBarbero(barberoId) {
         precioGlobal: servicio.precio,
         personalizado: Boolean(override),
         duracion: DURACION_POR_DEFECTO_MIN,
+        // Tarjeta de sellos: la landing anticipa el corte gratis con esto (el
+        // descuento real lo decide la reserva en el servidor).
+        incluyeCorte: Boolean(servicio.incluyeCorte || servicio.esCortePremio),
+        esCortePremio: Boolean(servicio.esCortePremio),
       };
     })
     .filter(Boolean);

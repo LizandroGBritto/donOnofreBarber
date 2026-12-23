@@ -13,6 +13,7 @@ const Login = lazy(() => import("./views/Login"));
 // landing no usa.
 const EditarTurno = lazy(() => import("./components/EditarTurno"));
 const Privacidad = lazy(() => import("./landing/Privacidad"));
+const MiTarjeta = lazy(() => import("./landing/MiTarjeta"));
 
 const getStoredUser = () => {
   try {
@@ -47,6 +48,7 @@ const App = () => {
             <Routes>
               <Route path="/" element={<Landing />} />
               <Route path="/privacidad" element={<Privacidad />} />
+              <Route path="/mi-tarjeta" element={<MiTarjeta />} />
               <Route
                 path="/editar-turno/:turnoId"
                 element={<EditarTurno />}
