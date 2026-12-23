@@ -18,6 +18,8 @@ import GestionUsuarios from "./panel/GestionUsuarios";
 import WhatsappConnection from "./panel/WhatsappConnection";
 import MisPrecios from "./panel/MisPrecios";
 import MisHorarios from "./panel/MisHorarios";
+import SellarTurno from "./panel/SellarTurno";
+import Clientes from "./panel/Clientes";
 import VistaPreviaArchivo from "./panel/VistaPreviaArchivo";
 import { itemsParaRol, vistaInicialParaRol } from "./panel/navItems";
 import NotificationManager from "./NotificationManager";
@@ -268,6 +270,8 @@ const AdminDashboard = () => {
     descripcion: "",
     precio: "",
     activo: true,
+    esCortePremio: false,
+    incluyeCorte: false,
   });
   const [showServicioModal, setShowServicioModal] = useState(false);
   const [imagenesServicio, setImagenesServicio] = useState([]);
@@ -807,6 +811,9 @@ const AdminDashboard = () => {
       formData.append("descripcion", servicioForm.descripcion);
       formData.append("precio", servicioForm.precio);
       formData.append("activo", servicioForm.activo);
+      // Tarjeta de sellos: el servidor deja un solo corte de premio.
+      formData.append("esCortePremio", servicioForm.esCortePremio);
+      formData.append("incluyeCorte", servicioForm.incluyeCorte || servicioForm.esCortePremio);
 
       // Agregar imágenes nuevas
       nuevasImagenes.forEach((imagen) => {
@@ -859,6 +866,8 @@ const AdminDashboard = () => {
       descripcion: servicio.descripcion || "",
       precio: servicio.precio,
       activo: servicio.activo,
+      esCortePremio: Boolean(servicio.esCortePremio),
+      incluyeCorte: Boolean(servicio.incluyeCorte),
     });
     setImagenesServicio(servicio.imagenes || []);
     setNuevasImagenes([]);
@@ -872,6 +881,8 @@ const AdminDashboard = () => {
       descripcion: "",
       precio: "",
       activo: true,
+      esCortePremio: false,
+      incluyeCorte: false,
     });
     setImagenesServicio([]);
     setNuevasImagenes([]);
@@ -1085,6 +1096,15 @@ const AdminDashboard = () => {
   };
 
   // Componente responsivo para mostrar turnos en móvil
+  // Un turno que cambió desde una acción de la fila (por ejemplo, al sellarlo):
+  // se reemplaza en la lista sin volver a pedir todos los turnos.
+  const actualizarTurno = (actualizado) => {
+    const reemplazar = (lista) =>
+      lista.map((t) => (t._id === actualizado._id ? actualizado : t));
+    setTurnos(reemplazar);
+    setFilteredTurnos(reemplazar);
+  };
+
   const TurnoCard = ({ turno }) => (
     <Card className="mb-4 bg-white shadow-md">
       <div className="p-4">
@@ -1138,6 +1158,7 @@ const AdminDashboard = () => {
             )}
           </div>
           <div className="flex flex-col gap-2 mt-2">
+            <SellarTurno turno={turno} onSellado={actualizarTurno} />
             <Button
               size="sm"
               onClick={() => {
@@ -1318,6 +1339,7 @@ const AdminDashboard = () => {
       {/* Contenido Principal */}
       <div className="p-4 md:p-6">
         {activeView === "dashboard" && <Dashboard />}
+        {activeView === "clientes" && <Clientes esAdmin={!esBarbero} />}
 
         {activeView === "mis-precios" && <MisPrecios barberoId={miBarberoId} />}
 
@@ -1411,6 +1433,7 @@ const AdminDashboard = () => {
                       <option value="disponible">Disponible</option>
                       <option value="reservado">Reservado</option>
                       <option value="pagado">Pagado</option>
+                      <option value="completado">Completado</option>
                     </Select>
                   </div>
 
@@ -1568,7 +1591,8 @@ const AdminDashboard = () => {
                             </div>
                           </Table.Cell>
                           <Table.Cell>
-                            <div className="flex gap-2">
+                            <div className="flex gap-2 items-start">
+                              <SellarTurno turno={turno} onSellado={actualizarTurno} />
                               <Button
                                 size="sm"
                                 onClick={() => {
@@ -2568,6 +2592,13 @@ const AdminDashboard = () => {
                               <h4 className="font-semibold text-gray-900 dark:text-white truncate">
                                 {servicio.nombre}
                               </h4>
+                              {servicio.esCortePremio ? (
+                                <span className="text-xs font-medium text-purple-700">
+                                  Corte gratis de la tarjeta
+                                </span>
+                              ) : servicio.incluyeCorte ? (
+                                <span className="text-xs text-purple-700">Incluye corte</span>
+                              ) : null}
                             </div>
                           </div>
                           <span
@@ -2683,6 +2714,13 @@ const AdminDashboard = () => {
                               <span className="truncate">
                                 {servicio.nombre}
                               </span>
+                              {servicio.esCortePremio ? (
+                                <span className="block text-xs font-medium text-purple-700">
+                                  Corte gratis de la tarjeta
+                                </span>
+                              ) : servicio.incluyeCorte ? (
+                                <span className="block text-xs text-purple-700">Incluye corte</span>
+                              ) : null}
                             </Table.Cell>
                             <Table.Cell>
                               {servicio.imagenes &&
@@ -3229,6 +3267,46 @@ const AdminDashboard = () => {
                   placeholder="0.00"
                 />
               </div>
+
+              {/* Tarjeta de sellos */}
+              <fieldset className="space-y-2">
+                <legend className="text-sm font-medium text-gray-900">
+                  Tarjeta de sellos
+                </legend>
+                <label className="flex items-start gap-2 text-sm text-gray-700">
+                  <input
+                    type="checkbox"
+                    className="mt-1"
+                    checked={servicioForm.esCortePremio}
+                    onChange={(e) =>
+                      setServicioForm({
+                        ...servicioForm,
+                        esCortePremio: e.target.checked,
+                        incluyeCorte: e.target.checked || servicioForm.incluyeCorte,
+                      })
+                    }
+                  />
+                  <span>
+                    Es el corte gratis de la tarjeta. Se descuenta su precio
+                    (el de cada barbero). Solo uno: marcar este desmarca el anterior.
+                  </span>
+                </label>
+                <label className="flex items-start gap-2 text-sm text-gray-700">
+                  <input
+                    type="checkbox"
+                    className="mt-1"
+                    checked={servicioForm.incluyeCorte || servicioForm.esCortePremio}
+                    disabled={servicioForm.esCortePremio}
+                    onChange={(e) =>
+                      setServicioForm({ ...servicioForm, incluyeCorte: e.target.checked })
+                    }
+                  />
+                  <span>
+                    Incluye corte (por ejemplo, un combo). Reservarlo con la
+                    tarjeta completa usa el corte gratis.
+                  </span>
+                </label>
+              </fieldset>
 
               {/* Sección de imágenes existentes (solo en edición) */}
               {selectedServicio && imagenesServicio.length > 0 && (

@@ -795,7 +795,7 @@ module.exports = {
   // para que nunca se puedan sobreescribir por accidente desde el cliente.
   createAgenda: (req, res) => {
     // eslint-disable-next-line no-unused-vars
-    const { _id, createdAt, updatedAt, __v, editToken, cliente, premio, ...datosPermitidos } =
+    const { _id, createdAt, updatedAt, __v, editToken, cliente, premio, selladoEn, ...datosPermitidos } =
       req.body;
     AgendaModel.create(datosPermitidos)
       .then((newlyCreatedAgenda) =>
@@ -810,7 +810,7 @@ module.exports = {
   updateOneAgendaById: async (req, res) => {
     try {
       // eslint-disable-next-line no-unused-vars
-      const { _id, createdAt, updatedAt, __v, editToken, cliente, premio, ...datosPermitidos } =
+      const { _id, createdAt, updatedAt, __v, editToken, cliente, premio, selladoEn, ...datosPermitidos } =
         req.body;
 
       // Obtener el turno anterior para comparar cambios

@@ -155,6 +155,20 @@ const resumen = (tarjeta) => {
   };
 };
 
+/**
+ * Como `estadoDelCliente`, pero sin abrir una tarjeta si no tiene: para
+ * listados del panel, que no deberían crear nada al mirar.
+ */
+const estadoSinCrear = async (clienteId, ahora = ParaguayDateUtil.now()) => {
+  for (let intento = 0; intento < 5; intento++) {
+    const tarjeta = await Tarjeta.findOne({ cliente: clienteId, activa: true });
+    if (!tarjeta) return resumen({ estado: "abierta", sellos: [] });
+    const alDia = await ponerAlDia(tarjeta, ahora);
+    if (alDia && alDia.activa) return resumen(alDia);
+  }
+  return resumen({ estado: "abierta", sellos: [] });
+};
+
 /** Resumen de la tarjeta de un cliente, poniéndola al día. */
 const estadoDelCliente = async (clienteId, ahora = ParaguayDateUtil.now()) =>
   resumen(await tarjetaActiva(clienteId, ahora));
@@ -181,7 +195,7 @@ const sellar = async (turnoId, usuario, ahora = ParaguayDateUtil.now()) => {
   if (ParaguayDateUtil.startOfDay(turno.fecha).isAfter(ParaguayDateUtil.startOfDay(ahora))) {
     throw new ErrorTarjeta(409, "Solo se sella un turno de hoy o de un día anterior");
   }
-  if (await Tarjeta.exists({ "sellos.turno": turno._id })) {
+  if (turno.selladoEn || (await Tarjeta.exists({ "sellos.turno": turno._id }))) {
     throw new ErrorTarjeta(409, "Este turno ya sumó su sello");
   }
 
@@ -189,6 +203,18 @@ const sellar = async (turnoId, usuario, ahora = ParaguayDateUtil.now()) => {
   if (tarjeta.estado !== "abierta") {
     throw new ErrorTarjeta(409, "La tarjeta ya está completa: el próximo corte es gratis");
   }
+
+  // El turno se reclama primero, condicionado: de dos pedidos juntos sobre el
+  // mismo turno solo uno sigue. La marca queda aunque el sello venza después.
+  const reclamado = await AgendaModel.updateOne(
+    { _id: turno._id, selladoEn: null },
+    { $set: { selladoEn: ahora.toDate() } }
+  );
+  if (reclamado.modifiedCount !== 1) {
+    throw new ErrorTarjeta(409, "Este turno ya sumó su sello");
+  }
+  const soltarTurno = () =>
+    AgendaModel.updateOne({ _id: turno._id }, { $set: { selladoEn: null } });
 
   let sellada;
   try {
@@ -214,10 +240,12 @@ const sellar = async (turnoId, usuario, ahora = ParaguayDateUtil.now()) => {
       { new: true }
     );
   } catch (error) {
+    await soltarTurno();
     if (error?.code === 11000) throw new ErrorTarjeta(409, "Este turno ya sumó su sello");
     throw error;
   }
   if (!sellada) {
+    await soltarTurno();
     throw new ErrorTarjeta(409, "La tarjeta cambió mientras se sellaba. Probá de nuevo.");
   }
 
@@ -300,5 +328,6 @@ module.exports = {
   ponerAlDia,
   resumen,
   estadoDelCliente,
+  estadoSinCrear,
   sellar,
 };

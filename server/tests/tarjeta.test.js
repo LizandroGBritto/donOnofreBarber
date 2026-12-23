@@ -176,6 +176,20 @@ describe("tarjeta de sellos", () => {
       expect(estado.sellos).toHaveLength(1);
     });
 
+    it("un turno cuyo sello venció no se vuelve a sellar", async () => {
+      const barbero = await crearBarbero();
+      const cliente = await crearCliente();
+      const hace91 = ParaguayDateUtil.now().subtract(91, "days");
+      const turno = await crearTurno({ barbero, cliente, base: hace91 });
+      await TarjetaService.sellar(turno._id, null, hace91);
+
+      // Al leerla hoy el sello vence y sale de la tarjeta...
+      expect((await TarjetaService.estadoDelCliente(cliente._id)).sellos).toHaveLength(0);
+      // ...pero el turno ya dio su sello.
+      await expect(TarjetaService.sellar(turno._id, null)).rejects.toMatchObject({ status: 409 });
+      expect((await AgendaModel.findById(turno._id)).selladoEn).not.toBeNull();
+    });
+
     it("un sello de hace 89 días sigue vigente", async () => {
       const barbero = await crearBarbero();
       const cliente = await crearCliente();

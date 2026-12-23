@@ -8,6 +8,7 @@ describe("menú del panel por rol", () => {
     expect(idsDe("barbero")).toEqual([
       "dashboard",
       "turnos",
+      "clientes",
       "mis-precios",
       "mis-horarios",
       "notificaciones",

@@ -75,6 +75,12 @@ const AgendaSchema = new mongoose.Schema(
       },
       descuento: { type: Number, default: 0 },
     },
+    // Cuándo sumó su sello a la tarjeta. Queda en el turno aunque el sello
+    // venza y salga de la tarjeta: un turno sella una sola vez, para siempre.
+    selladoEn: {
+      type: Date,
+      default: null,
+    },
 
     // Servicios seleccionados (referencia al modelo Servicio)
     servicios: [
