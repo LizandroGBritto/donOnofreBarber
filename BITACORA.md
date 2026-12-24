@@ -4,6 +4,42 @@ Registro histórico de auditorías, decisiones técnicas e incidentes del proyec
 
 ---
 
+## 2026-12-23 — «Continuar» del horario reservaba sin pasar por «Tus datos»
+
+**Commit:** `983ed7d`. Cliente: 306 tests en verde y lint limpio en `src/landing`.
+
+**El error:** con la sesión de cliente iniciada (nombre y celular precargados), tocar
+«Continuar» en el paso del horario reservaba el turno al instante. No se veía «Tus datos» ni
+se tocaba «Confirmar». El botón de `BarraAccion` era el mismo elemento en los pasos 3 y 4:
+React lo volvía `type="submit" form="form-reserva"` dentro del mismo clic y el navegador
+enviaba el formulario. Sin sesión no se notaba, porque con los campos vacíos el botón quedaba
+deshabilitado. Apareció al sacar las capturas de la guía en PDF.
+
+**Arreglo:** `key` distinta para el botón de seguir y el de enviar, así React crea otro
+elemento. jsdom no reproduce el envío, así que el test (`BarraAccion.test.jsx`) prueba el
+mecanismo.
+
+**Verificación en Chromium contra la base local, con cuenta de prueba:**
+- Antes del arreglo: «Continuar» → `verificar-turno` y `reservar-con-barbero`, y aparecía el
+  ticket.
+- Después, con clic y con toque: «Continuar» → «Tus datos» con 0 pedidos. «Confirmar»
+  reserva una sola vez.
+- Los turnos de prueba se liberaron y el escenario se borró.
+
+**Despliegue:** solo el cliente. Copia del `dist` en
+`/root/dist-predeploy-2026-12-23T22-40-09` y swap; el anterior quedó en
+`client/dist.viejo19`. Assets viejos copiados (93 archivos). El servicio no se reinició.
+
+**Verificado en producción** (sin cuenta y sin confirmar, con el pedido de reservar
+bloqueado): el HTML carga `index-lX9ZW4am.js`, que trae el arreglo. Se llega a «Tus datos»
+con «Confirmar» deshabilitado, sin errores marcados, 0 envíos y 0 errores de JS. El caso con
+sesión no se probó en producción, porque requiere una cuenta allá.
+
+**Rollback:** en `/opt/dononofre`, `git reset --hard b4c539c` y restaurar
+`client/dist.viejo19`.
+
+---
+
 ## 2026-12-23 — La reserva con cuenta precarga el último celular usado
 
 **Commit:** `2b115ff`. Server 395 tests y cliente 304 en verde.
