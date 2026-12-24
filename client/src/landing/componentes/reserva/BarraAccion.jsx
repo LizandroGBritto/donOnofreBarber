@@ -23,7 +23,13 @@ const BarraAccion = ({ visible, etiqueta, resumen, textoBoton, habilitado, formu
           <small>{etiqueta}</small>
           <strong>{resumen}</strong>
         </div>
+        {/* La key cambia entre «seguir» y «enviar» para que React cree otro botón.
+            Si se reusara el mismo, el clic en «Continuar» del horario lo
+            convertía en submit antes de que el navegador terminara de procesar
+            el clic, y el formulario se enviaba: con la sesión iniciada (datos
+            ya completos) se reservaba sin mostrar el paso «Tus datos». */}
         <button
+          key={formulario ? "enviar" : "seguir"}
           className={`${comunes.btn} ${comunes.primario} ${estilos.seguir}`}
           type={formulario ? "submit" : "button"}
           form={formulario}

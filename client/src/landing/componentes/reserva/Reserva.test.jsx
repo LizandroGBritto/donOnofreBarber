@@ -390,6 +390,26 @@ describe("Reserva con la cuenta de cliente", () => {
     expect(screen.getByLabelText("Número de celular")).toHaveValue("0981123456");
   });
 
+  it("con los datos precargados, «Continuar» del horario lleva a «Tus datos» sin reservar", async () => {
+    // Regresión: el botón de la barra es el mismo en los pasos 3 y 4. Al tocar
+    // «Continuar» pasaba a ser «Confirmar» (submit) dentro del mismo clic y el
+    // navegador enviaba el formulario: con la sesión iniciada se reservaba sin
+    // ver el paso de datos. jsdom no reproduce ese envío del navegador: el
+    // mecanismo se prueba en BarraAccion.test.jsx.
+    const usuario = userEvent.setup();
+    render(<Arnes sesion={conSesion()} />);
+    await usuario.click(screen.getByRole("radio", { name: /Lisandro Alonzo/ }));
+    await usuario.click(await screen.findByRole("checkbox", { name: /Corte clásico/ }));
+    await usuario.click(screen.getByRole("button", { name: "Continuar" }));
+    await usuario.click(await screen.findByRole("button", { name: "11:00" }));
+    await usuario.click(screen.getByRole("button", { name: "Continuar" }));
+
+    expect(await screen.findByLabelText("Número de celular")).toHaveValue("0981123456");
+    expect(screen.getByRole("button", { name: "Confirmar" })).toBeInTheDocument();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(cliente.reservarTurno).not.toHaveBeenCalled();
+  });
+
   it("reservar con otro celular deja ese en la sesión, para precargarlo la próxima", async () => {
     const usuario = userEvent.setup();
     const sesion = conSesion();

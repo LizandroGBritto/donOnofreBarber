@@ -10,6 +10,7 @@ numeroCliente, servicioIds }`. Nunca manda precios.
 | ID | Escenario | Resultado esperado | Cobertura |
 |---|---|---|---|
 | D-01 | Datos válidos y "Confirmar" | Se reserva, se guarda `editToken:<id>` en el dispositivo y se muestra el ticket | `test: Reserva.test.jsx` |
+| D-31 | Con la sesión iniciada (nombre y celular ya completos), "Continuar" del horario | Lleva a "Tus datos" y no reserva: se reserva recién con "Confirmar". (Corregido el 2026-12-23: el botón de la barra era el mismo en los pasos 3 y 4, pasaba a submit dentro del mismo clic y el navegador enviaba el formulario. Ahora son dos botones con distinta `key`) | `test: BarraAccion.test.jsx` (jsdom no reproduce el envío); verificado en Chromium |
 | D-02 | Celular escrito "+595 981 123 456", "0981-123-456" o "981 123 456" | Se normaliza a `0981123456` antes de enviar; el servidor vuelve a normalizar con la misma regla | `test: Reserva.test.jsx`, `celular.test.js`, `server/tests/celular.test.js` |
 | D-03 | Nombre con tildes o ñ | Se acepta | `test: formato.test.js` |
 | D-04 | Se confirma con Enter en el formulario | Mismo efecto que el botón de la barra (es el mismo `form`) | `manual` |

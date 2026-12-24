@@ -215,6 +215,9 @@ Ocultar un ítem es comodidad: la autorización la hace el servidor.
   `landing/EditarTurno.jsx` (lazy, con los precios del barbero del turno; el viejo de
   `components/` se borró). Un turno pasado, sellado o completado se ve solo en lectura, y el
   server responde 409 (`motivoTurnoCerrado`).
+- El botón de `BarraAccion` lleva `key` distinta para «seguir» (button) y «enviar» (submit del
+  formulario). Si React reusa el elemento, el clic que avanza de paso lo vuelve submit antes de
+  que el navegador termine el clic y envía el formulario. jsdom no lo reproduce.
 - `src/utils/sessionInterceptor.js` es lo que echa al admin cuando vence la cookie (401 en
   `/admin/*` → `/admin?sessionExpired=1`).
 
